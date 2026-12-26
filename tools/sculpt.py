@@ -35,15 +35,15 @@ def bake(name, sdf, col, lo, hi, h, tris, pivot=(0, 0, 0), mat='cloth'):
     if (np.cross(b - a, c - a) * (a + b + c)).sum() / 6 < 0: f = f[:, ::-1]
     parts.append((name, mat, pivot, v - A(*pivot), np.clip(col(v), 0, 1), f)); print(name, len(v), len(f))
 
-SKIN, SKIN2, DARK, GREY = C('#b67c58'), C('#a05c42'), C('#120d0b'), C('#6a645f')
+SKIN, SKIN2, DARK, GREY = C('#bd8763'), C('#a9664b'), C('#120d0b'), C('#6a645f')
 # ---------------------------------------------------------------- head (own frame, face towards +z)
 HC = A(0, 3.43, .08)
 hx = lambda p: np.stack([np.abs(p[..., 0]), p[..., 1], p[..., 2]], -1)
 def skin(p):
     q = hx(p)
     d = ell(p, (0, .12, -.04), (.35, .375, .405))
-    d = su(d, ell(p, (0, -.13, .05), (.275, .34, .315)), .1)
-    d = su(d, ell(q, (.178, -.255, .05), (.085, .12, .16)), .1)
+    d = su(d, ell(p, (0, -.13, .05), (.292, .34, .315)), .1)
+    d = su(d, ell(q, (.19, -.25, .05), (.1, .125, .165)), .1)
     d = su(d, ell(p, (0, -.415, .235), (.12, .08, .085)), .09)
     d = su(d, ell(q, (.165, -.09, .26), (.1, .085, .085)), .08)
     d = su(d, chain(q, [(0, .115, .335), (.13, .135, .312), (.25, .09, .19)], [.042, .044, .038]), .07)
@@ -61,7 +61,7 @@ def skin(p):
     d = su(d, e, .03)
     # lids
     ey = A(.135, .022, .287); r = L(q - ey)
-    op = .034 * (1 - ((q[..., 0] - ey[0]) / .098) ** 2) ; y = q[..., 1] - ey[1]
+    op = .027 * (1 - ((q[..., 0] - ey[0]) / .098) ** 2) ; y = q[..., 1] - ey[1]
     lid = np.maximum(r - .108, -np.maximum(np.maximum(np.abs(y + .006) - op, .2 - (q[..., 2])), r - .2))
     d = su(d, lid, .012)
     d = np.maximum(d, -np.maximum(np.abs(y + .006) - op, np.maximum(r - .118, .2 - q[..., 2])))
@@ -76,11 +76,11 @@ def hairline(p):
 def hair(p):
     x, y, z = np.abs(p[..., 0]), p[..., 1], p[..., 2]
     top = S(.2, .44, y); q = np.exp(-((z - .16) / .2) ** 2) * S(.3, .08, x) * S(.28, .42, y)
-    d = ell(p, (0, .125, -.045), (.352, .378, .408)) - (.004 + .035 * top + .05 * q) - (.003 + .02 * top) * flow(p - np.stack([0 * x, 0 * x, y * .5], -1))
+    d = ell(p, (0, .125, -.045), (.352, .378, .408)) - (.004 + .045 * top + .085 * q) - (.003 + .036 * top) * flow(p - np.stack([0 * x, 0 * x, y * .5], -1))
     return ss(d, hairline(p), .02)
 def brows(p, ds):
-    q = hx(p); pts = [(.052, .138), (.1, .158), (.17, .16), (.235, .122)]
-    c = np.min([cap(np.stack([q[..., 0], q[..., 1], 0 * q[..., 0]], -1), (*pts[i], 0), (*pts[i + 1], 0), .018 - .003 * i, .016 - .004 * i) for i in range(3)], 0)
+    q = hx(p); pts = [(.055, .142), (.1, .153), (.17, .152), (.238, .122)]
+    c = np.min([cap(np.stack([q[..., 0], q[..., 1], 0 * q[..., 0]], -1), (*pts[i], 0), (*pts[i + 1], 0), .0135 - .002 * i, .0115 - .002 * i) for i in range(3)], 0)
     return np.maximum(-su(-c, -(ds - .009), .012), .15 - p[..., 2])
 def head(p):
     ds = skin(p); return np.minimum(np.minimum(su(ds, hair(p), .008), 9), brows(p, ds))
@@ -94,11 +94,11 @@ def headcol(v):
     m = S(.035, -.05, y - cheek) * S(-.13, -.02, z) * S(-.53, -.44, y) * S(.345, .32, x)
     lipd = np.abs(y + .268 - 2.7 * x * x); lips = S(.03, .02, lipd) * S(.145, .12, x) * (z > .3)
     m = m * (1 - S(.05, .02, np.hypot(x, (y + .34) * .8)) * .0) * (1 - lips)
-    c = mix(c, mix(DARK, GREY, np.clip(.05 + .3 * np.exp(-((y + .42) / .07) ** 2) + .2 * n, 0, 1)), np.clip(m * (.8 + .25 * n), 0, .92))
+    c = mix(c, mix(DARK, GREY, np.clip(.12 + .4 * np.exp(-((y + .42) / .07) ** 2) + .2 * n, 0, 1)), np.clip(m * (.6 + .3 * n), 0, .8))
     c = mix(c, C('#9a5044'), lips * .55); c = mix(c, C('#4a1f1a'), S(.008, .002, lipd) * S(.14, .12, x) * (z > .3) * .8)
     ds = skin(v); hh = hair(v)
     top = S(.1, .27, y + .25 * (z - .0))
-    hc = mix(mix(GREY, DARK, np.clip(.55 + .4 * n, 0, 1)), C('#0f0b0a'), top); hc = hc * (1 + .5 * flow(v))[:, None]
+    hc = mix(mix(GREY, DARK, np.clip(.22 + .4 * n, 0, 1)), C('#0f0b0a'), top); hc = hc * (1 + .5 * flow(v))[:, None]
     c = mix(c, hc, S(.004, -.001, hh - .003) * S(-.012, .006, hairline(v)))
     c = mix(c, C('#1b1310'), brows(v, ds) < .004)
     return c
@@ -125,16 +125,22 @@ def apron(p):
     b = np.minimum(shirt(p), su(legs(p), ell(p, (0, 1.2, .06), (.5, .75, .33)), .1))
     x, y = np.abs(p[..., 0]), p[..., 1]
     w = np.interp(y, [.68, 1.9, 2.02, 2.12, 2.5, 2.62], [.5, .46, .43, .33, .25, .25])
-    reg = np.maximum(np.maximum(x - w, np.maximum(y - 2.56, .7 - y)), .02 - p[..., 2])
+    reg = np.maximum(np.maximum(x - w, np.maximum(y - 1.95, .7 - y)), .02 - p[..., 2])
     body = -su(-(np.abs(b - .022) - .017 - .3 * 0), -reg, .012)
     pocket = -su(-(np.abs(b - .045) - .014), -np.maximum(x - .27, np.abs(y - 1.62) - .15), .012)
     strap = np.maximum(np.abs(shirt(p) - .02) - .013, np.abs(x - (.235 - .06 * S(2.5, 2.9, y))) - .036); strap = np.maximum(strap, np.maximum(2.48 - y, -.16 - p[..., 2]))
     tie = np.maximum(np.abs(shirt(p) - .02) - .013, np.abs(y - 1.98) - .035)
-    return np.minimum(np.minimum(body, pocket), np.minimum(strap, tie)), reg, pocket
+    tie = np.maximum(np.abs(shirt(p) - .024) - .017, np.abs(y - 1.94) - .05)
+    return np.minimum(np.minimum(body, pocket), tie), reg, pocket
 def torso(p): return np.minimum(np.minimum(shirt(p), legs(p)), shoes(p))
-def torsocol(v): return np.array([BLACK, DENIM, C('#2a2320')])[np.stack([shirt(v), legs(v), shoes(v)], -1).argmin(-1)]
-bake('body', torso, torsocol, (-.98, 0, -.52), (.98, 3.02, .62), .0165, 20000, mat='cloth')
-bake('apron', lambda p: apron(p)[0], lambda v: WINE * np.where((apron(v)[2] < .004), .85, 1)[:, None], (-.66, .62, -.42), (.66, 2.98, .62), .0098, 34000, mat='cloth')
+def torsocol(v):
+    c = np.array([BLACK, DENIM, C('#2a2320')])[np.stack([shirt(v), legs(v), shoes(v)], -1).argmin(-1)]
+    y = (v[:, 1] - 2.42) / .15; x = (v[:, 0] - .27 + .07 * np.clip(y, 0, 2) ** 1.6) / .1                # gold boteh on the chest
+    w = np.sqrt(np.clip(1 - np.clip(-y, 0, 1) ** 2, 0, 1)) * np.where(y > 0, np.clip(1 - y / 1.4, 0, 1) ** .8, 1); e = np.abs(x) - w
+    g = (y > -1) & (y < 1.4) & (v[:, 2] > .05) & (((e < 0) & (e > -.26)) | (np.hypot(x, y + .25) < .32))
+    return np.where(g[:, None], C('#d9a441'), c)
+bake('body', torso, torsocol, (-.98, 0, -.52), (.98, 3.02, .62), .0125, 44000, mat='cloth')
+bake('apron', lambda p: apron(p)[0], lambda v: WINE * np.where((apron(v)[2] < .004), .85, 1)[:, None], (-.66, .62, -.42), (.66, 2.1, .62), .0105, 16000, mat='cloth')
 
 # ---------------------------------------------------------------- arms
 def basis(z, up):
