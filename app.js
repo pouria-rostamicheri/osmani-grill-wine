@@ -1,141 +1,164 @@
 (() => {
-  const C = window.OSMANI, $ = (s, r = document) => r.querySelector(s), $$ = (s, r = document) => [...r.querySelectorAll(s)];
+  const C = window.OSMANI, TX = window.OSMANI_TEXT, MENU = window.OSMANI_MENU, AL = window.OSMANI_ALLERGENS;
+  const $ = (s, r = document) => r.querySelector(s), $$ = (s, r = document) => [...r.querySelectorAll(s)];
   const el = (tag, props = {}, ...kids) => { const n = Object.assign(document.createElement(tag), props); n.append(...kids); return n; };
-  const live = Boolean(C.supabaseUrl && C.supabaseKey);
+  const live = Boolean(C.supabaseUrl && C.supabaseKey), LI = { no: 0, en: 1, fa: 2 }, LOC = { no: 'nb-NO', en: 'en-GB', fa: 'fa-IR-u-ca-gregory' };
+  const saved = () => { try { return localStorage.getItem('osmani-lang'); } catch { return null; } };
+  let lang = [new URLSearchParams(location.search).get('lang'), saved(), 'no'].find((x) => TX[x]), cat = 'persisk', pick = 'koobideh';
+  const t = (k, v = {}) => TX[lang][k].replace(/\{(\w+)\}/g, (_, x) => v[x] ?? '');
+  const num = (x) => { const s = typeof x === 'number' ? x.toLocaleString('nb-NO') : String(x); return lang === 'fa' ? s.replace(/\d/g, (d) => '۰۱۲۳۴۵۶۷۸۹'[d]).replace(',', '٫') : lang === 'en' ? s.replace(',', '.').replace(/\s/g, ',').replace(/,\/,/g, ' / ') : s; };
+  const kr = (x) => t('kr', { n: num(x) });
 
   $$('[data-order]').forEach((a) => { a.href = C.orderUrl; a.target = '_blank'; a.rel = 'noopener'; });
   $$('[data-tel]').forEach((a) => { a.href = 'tel:' + C.phone; });
-  $$('[data-phone]').forEach((a) => { a.textContent = C.phoneText; });
   $('#addr').textContent = C.address;
   $('#maps').href = 'https://www.google.com/maps/dir/?api=1&destination=' + encodeURIComponent(C.name + ', ' + C.address) + '&destination_place_id=' + C.googlePlaceId;
 
   /* Tid i Sandvika, uansett hvor gjesten er */
-  const pad = (n) => String(n).padStart(2, '0');
-  const mins = (t) => { const [h, m] = t.split(':').map(Number); return h * 60 + m; };
-  const clock = (m) => pad(Math.floor(m / 60)) + ':' + pad(m % 60);
+  const pad = (n) => String(n).padStart(2, '0'), mins = (x) => { const [h, m] = x.split(':').map(Number); return h * 60 + m; }, clock = (m) => pad(Math.floor(m / 60)) + ':' + pad(m % 60);
   function now() {
     const p = Object.fromEntries(new Intl.DateTimeFormat('en-GB', { timeZone: 'Europe/Oslo', year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).formatToParts(new Date()).map((x) => [x.type, x.value]));
     return { day: `${p.year}-${p.month}-${p.day}`, min: +p.hour * 60 + +p.minute };
   }
   const addDays = (iso, n) => { const d = new Date(iso + 'T12:00:00Z'); d.setUTCDate(d.getUTCDate() + n); return d.toISOString().slice(0, 10); };
-  const weekday = (iso) => new Date(iso + 'T12:00:00Z').getUTCDay();
-  const hoursFor = (iso) => (iso in C.specialDays ? C.specialDays[iso] : C.hours[weekday(iso)]);
-  const names = ['søndag', 'mandag', 'tirsdag', 'onsdag', 'torsdag', 'fredag', 'lørdag'];
-  const longDay = (iso) => new Intl.DateTimeFormat('nb-NO', { weekday: 'long', day: 'numeric', month: 'long', timeZone: 'UTC' }).format(new Date(iso + 'T12:00:00Z'));
+  const wd = (iso) => new Date(iso + 'T12:00:00Z').getUTCDay(), hoursFor = (iso) => (iso in C.specialDays ? C.specialDays[iso] : C.hours[wd(iso)]);
+  const longDay = (iso, l = lang) => new Intl.DateTimeFormat(LOC[l], { weekday: 'long', day: 'numeric', month: 'long', timeZone: 'UTC' }).format(new Date(iso + 'T12:00:00Z'));
+  const T0 = now();
 
-  const t = now(), today = hoursFor(t.day);
-  (() => {
-    let s;
-    if (today && t.min >= mins(today[0]) && t.min < mins(today[1])) s = `Åpent nå, til ${today[1]}`;
-    else if (today && t.min < mins(today[0])) s = `Åpner i dag klokken ${today[0]}`;
-    else { let i = 1; while (i < 14 && !hoursFor(addDays(t.day, i))) i++; const d = addDays(t.day, i), h = hoursFor(d); s = h ? `Åpner ${i === 1 ? 'i morgen' : names[weekday(d)]} klokken ${h[0]}` : ''; }
+  function drawHours() {
+    const h = hoursFor(T0.day); let s = '';
+    if (h && T0.min >= mins(h[0]) && T0.min < mins(h[1])) s = t('openNow', { t: num(h[1]) });
+    else if (h && T0.min < mins(h[0])) s = t('opensToday', { t: num(h[0]) });
+    else for (let i = 1; i < 14; i++) { const d = addDays(T0.day, i), x = hoursFor(d); if (x) { s = i === 1 ? t('opensTomorrow', { t: num(x[0]) }) : t('opensDay', { d: TX[lang].days[wd(d)], t: num(x[0]) }); break; } }
     $('#open').textContent = s;
-  })();
-  for (const d of [1, 2, 3, 4, 5, 6, 0]) {
-    const h = C.hours[d], n = names[d];
-    $('#hours').append(el('tr', { className: d === weekday(t.day) ? 'now' : '' }, el('td', { textContent: n[0].toUpperCase() + n.slice(1) }), el('td', { textContent: h ? h.join('–') : 'Stengt' })));
+    $('#hours').replaceChildren(...[1, 2, 3, 4, 5, 6, 0].map((d) => { const n = TX[lang].days[d], x = C.hours[d]; return el('tr', { className: d === wd(T0.day) ? 'now' : '' }, el('td', { textContent: n[0].toUpperCase() + n.slice(1) }), el('td', { textContent: x ? num(x.join('–')) : t('closed'), dir: 'ltr' })); }));
   }
 
-  /* Tekstene i 3D-fortellingen */
+  /* 3D-fortellingen */
   const story = $('.story'), beats = $$('.beat');
-  const onScroll = () => {
-    const r = story.getBoundingClientRect(), p = Math.max(0, Math.min(2, (-r.top / (r.height - innerHeight)) * 2));
-    const i = p < 0.35 ? 0 : p > 0.65 && p < 1.35 ? 1 : p > 1.65 ? 2 : -1;
-    beats.forEach((b, k) => b.classList.toggle('on', k === i));
-  };
+  const onScroll = () => { const r = story.getBoundingClientRect(), p = Math.max(0, Math.min(2, (-r.top / (r.height - innerHeight)) * 2)), i = p < 0.35 ? 0 : p > 0.65 && p < 1.35 ? 1 : p > 1.65 ? 2 : -1; beats.forEach((b, k) => b.classList.toggle('on', k === i)); };
   addEventListener('scroll', onScroll, { passive: true }); addEventListener('resize', onScroll); onScroll();
+  const PICKS = ['koobideh', 'joojeh', 'chenjeh', 'shishlik', 'barg', 'joojekoob'], persian = MENU[0].items;
+  function drawPick() {
+    const d = persian.find((x) => x.i === pick);
+    $('#pickName').textContent = d[lang][0]; $('#pickText').textContent = d[lang][1]; $('#pickPrice').textContent = kr(d.p);
+    $('#chips').setAttribute('aria-label', t('pick'));
+    $('#chips').replaceChildren(...PICKS.map((k) => { const x = persian.find((q) => q.i === k), b = el('button', { type: 'button', textContent: x[lang][0], onclick: () => { pick = k; window.__dish = k; window.__scene?.setDish(k); drawPick(); $(`#chips [data-k=${k}]`).focus({ preventScroll: true }); } }); b.dataset.k = k; b.setAttribute('aria-pressed', k === pick); return b; }));
+  }
+  $('#pickMore').onclick = () => openDish(persian.find((x) => x.i === pick));
 
   /* Meny */
-  const tabs = $('#tabs'), panel = $('#panel');
-  function show(id, focus) {
-    const c = window.OSMANI_MENU.find((x) => x.id === id) || window.OSMANI_MENU[0];
-    $$('button', tabs).forEach((b) => { const on = b.dataset.id === c.id; b.setAttribute('aria-selected', on); b.tabIndex = on ? 0 : -1; if (on) { tabs.scrollTo({ left: b.offsetLeft - 60, behavior: 'smooth' }); if (focus) b.focus(); } });
-    const head = el('div', { className: 'phead' }, el('h3', { textContent: c.title }));
-    if (c.image) head.append(el('img', { src: c.image[0], alt: c.image[1], loading: 'lazy' }));
-    if (c.note) head.append(el('p', { textContent: c.note }));
-    const ul = el('ul', { className: 'dishes' });
-    for (const [n, d, kr] of c.items) { const li = el('li', {}, el('b', { textContent: n }), el('span', { className: 'kr', textContent: kr })); if (d) li.append(el('span', { className: 'd', textContent: d })); ul.append(li); }
-    const go = el('a', { className: 'btn dark', href: C.orderUrl, target: '_blank', rel: 'noopener', textContent: 'Bestill mat' });
-    panel.replaceChildren(head, ul, go, el('p', { innerHTML: '&nbsp;' }));
-    panel.setAttribute('aria-labelledby', 'tab-' + c.id);
+  const tabs = $('#tabs'), panel = $('#panel'), dlg = $('#dish');
+  const priceText = (d) => (d.p == null ? kr(d.d) : d.from ? `${t('from')} ${kr(parseInt(d.p, 10))}` : typeof d.p === 'string' ? `${t('from')} ${kr(parseInt(d.p, 10))}` : kr(d.p));
+  function drawMenu(focus) {
+    tabs.replaceChildren(...MENU.map((c) => { const b = el('button', { type: 'button', id: 'tab-' + c.id, textContent: c.t[LI[lang]], tabIndex: c.id === cat ? 0 : -1, onclick: () => { cat = c.id; drawMenu(true); } }); b.setAttribute('role', 'tab'); b.setAttribute('aria-controls', 'panel'); b.setAttribute('aria-selected', c.id === cat); return b; }));
+    const c = MENU.find((x) => x.id === cat), on = $('#tab-' + cat);
+    if (focus) on.focus({ preventScroll: true });
+    const a = on.getBoundingClientRect(), b = tabs.getBoundingClientRect(); tabs.scrollBy({ left: a.left + a.width / 2 - b.left - b.width / 2 });
+    panel.setAttribute('aria-labelledby', 'tab-' + cat);
+    panel.replaceChildren(...c.items.map((d) => el('li', {}, el('button', { type: 'button', onclick: () => openDish(d) }, el('img', { src: `assets/mini/${d.i}.webp`, alt: '', width: 400, height: 300, loading: 'lazy' }), el('b', { textContent: d[lang][0] }), el('span', { textContent: priceText(d) })))));
+    $('#catNote').hidden = cat !== 'pizza'; $('#catNote').textContent = t('gf');
   }
-  window.OSMANI_MENU.forEach((c) => { const b = el('button', { type: 'button', id: 'tab-' + c.id, textContent: c.name, onclick: () => show(c.id) }); b.setAttribute('role', 'tab'); b.setAttribute('aria-controls', 'panel'); b.dataset.id = c.id; tabs.append(b); });
-  tabs.addEventListener('keydown', (e) => {
-    const dir = { ArrowRight: 1, ArrowLeft: -1 }[e.key]; if (!dir) return; e.preventDefault();
-    const L = window.OSMANI_MENU, i = L.findIndex((c) => 'tab-' + c.id === document.activeElement.id); show(L[(i + dir + L.length) % L.length].id, true);
+  tabs.addEventListener('keydown', (e) => { let dir = { ArrowRight: 1, ArrowLeft: -1 }[e.key]; if (!dir) return; e.preventDefault(); if (lang === 'fa') dir = -dir; const i = MENU.findIndex((c) => c.id === cat); cat = MENU[(i + dir + MENU.length) % MENU.length].id; drawMenu(true); });
+  const goCat = (id) => { cat = id; drawMenu(); $('#meny').scrollIntoView(); };
+  $$('[data-cat]').forEach((a) => a.addEventListener('click', (e) => { e.preventDefault(); goCat(a.dataset.cat); }));
+
+  let shown = null;
+  function openDish(d) {
+    shown = d; $('#d-img').src = `assets/mat/${d.i}.webp`; $('#d-img').alt = d[lang][0]; $('#d-ref').hidden = !d.r;
+    $('#d-name').textContent = d[lang][0]; $('#d-text').textContent = d[lang][1]; $('#d-text').hidden = !d[lang][1];
+    const dl = $('#d-price'); dl.replaceChildren(); const add = (k, v) => dl.append(el('div', {}, el('dt', { textContent: k }), el('dd', { textContent: v })));
+    if (d.p != null) add(t('takeaway'), typeof d.p === 'string' ? kr(d.p) : d.from ? `${t('from')} ${kr(d.p)}` : kr(d.p));
+    if (d.d) add(t('dinein'), (d.from ? t('from') + ' ' : '') + kr(d.d));
+    const a = $('#d-al'); a.hidden = !d.a; if (d.a) a.textContent = `${t('allergens')}: ${d.a.split(' ').map((k) => AL[k][LI[lang]]).join(lang === 'fa' ? '، ' : ', ')}`;
+    $('#d-close').setAttribute('aria-label', t('close')); if (!dlg.open) dlg.showModal(); dlg.scrollTop = 0;
+  }
+  $('#d-close').onclick = () => dlg.close(); dlg.addEventListener('click', (e) => { if (e.target === dlg) dlg.close(); });
+
+  /* SMS-boks brukt av begge skjemaene */
+  function smsBox(box, form, head, summary, text) {
+    const copy = el('button', { type: 'button', className: 'btn dark', textContent: t('copy'), onclick: async () => { try { await navigator.clipboard.writeText(text); copy.textContent = t('copied'); } catch { copy.textContent = t('copyFail'); } } });
+    box.replaceChildren(el('h3', { textContent: head }), el('p', { textContent: summary }), el('p', { textContent: t('doneSmsP', { n: C.phoneText }) }), el('div', { className: 'acts' }, el('a', { className: 'btn fire', href: `sms:${C.phone}?&body=${encodeURIComponent(text)}`, textContent: t('openSms') }), copy));
+    finish(box, form);
+  }
+  function finish(box, form) { box.append(el('button', { type: 'button', className: 'plainbtn', textContent: t('again'), onclick: () => { box.hidden = true; form.hidden = false; } })); form.hidden = true; box.hidden = false; box.focus({ preventScroll: true }); box.scrollIntoView({ block: 'nearest' }); }
+  const failer = (err, form) => (msg, input) => { err.textContent = msg; err.hidden = false; $$('[aria-invalid]', form).forEach((i) => i.removeAttribute('aria-invalid')); if (input) { input.setAttribute('aria-invalid', 'true'); input.focus(); } };
+
+  /* Selskap */
+  function drawParty() {
+    const sel = $('#p-type'), old = sel.value;
+    $('#packs').replaceChildren(...C.packages.map((p) => { const [n, d] = TX[lang].pk[p.id] || [p.id, '']; return el('article', {}, el('img', { src: `assets/mat/${p.img}.webp`, alt: '', loading: 'lazy', width: 840, height: 630 }), el('h3', { textContent: n }), el('p', { textContent: `${t('forEx')}: ${d}` }), el('p', { className: 'pr', textContent: p.price ? t('perPerson', { n: num(p.price) }) : t('askPrice') }), el('button', { type: 'button', className: 'btn line', textContent: t('choose'), onclick: () => { $('#pdone').hidden = true; $('#pform').hidden = false; sel.value = p.id; $('#pform').scrollIntoView({ block: 'center' }); $('#p-guests').focus({ preventScroll: true }); } })); }));
+    sel.replaceChildren(...C.packages.map((p) => el('option', { value: p.id, textContent: (TX[lang].pk[p.id] || [p.id])[0] }))); if (old) sel.value = old;
+  }
+  $('#p-date').min = T0.day;
+  $('#pform').addEventListener('submit', (e) => {
+    e.preventDefault(); const f = e.target, fail = failer($('#perr'), f); $('#perr').hidden = true;
+    const g = +$('#p-guests').value, d = $('#p-date').value, note = $('#p-note').value.trim(), k = $('#p-type').selectedOptions[0].textContent;
+    if (!(g >= 1)) return fail(t('needGuests'), $('#p-guests')); if (!d || d < T0.day) return fail(t('needDate'), $('#p-date'));
+    smsBox($('#pdone'), f, t('partySmsH'), `${k}, ${t('gn', { n: num(g) })}, ${longDay(d)}`, t('pSms', { r: C.name, k, g, d: longDay(d) }) + (note ? t('smsNote', { b: note }) : ''));
   });
-  show('persisk');
-  $$('[data-cat]').forEach((a) => a.addEventListener('click', (e) => { e.preventDefault(); show(a.dataset.cat); $('#meny').scrollIntoView(); }));
-  for (const [k, v] of window.OSMANI_ALLERGENS) $('#allergens').append(el('dt', { textContent: k }), el('dd', { textContent: v }));
 
   /* Reservasjon */
-  const form = $('#form'), day = $('#f-day'), slots = $('#slots'), err = $('#err');
-  let guests = 2;
-  $('#bookLead').textContent = live ? 'Velg dag og tid, så ringer eller skriver vi for å bekrefte bordet.' : 'Velg dag og tid, så gjør vi klar en SMS til restauranten. Bordet er ditt når vi har svart.';
-  $('#privacy').textContent = live ? 'Vi bruker navnet og nummeret bare til reservasjonen, og sletter dem 90 dager etter besøket.' : 'Nettsiden lagrer ingenting. Opplysningene går bare i SMS-en du sender selv.';
-  if (!live) $('button[type=submit]', form).textContent = 'Lag SMS';
-  day.min = t.day; day.max = addDays(t.day, 90);
-  function drawSlots() {
-    const n = now(), h = day.value && hoursFor(day.value), list = [];
-    if (h && day.value >= n.day && day.value <= day.max) for (let m = mins(h[0]); m <= mins(h[1]) - C.lastSeatingMinutes; m += 30) if (day.value > n.day || m >= n.min + 30) list.push(clock(m));
-    const old = slots.querySelector(':checked')?.value;
-    slots.replaceChildren(...(list.length ? list.map((x) => { const i = el('input', { type: 'radio', name: 'time', value: x, checked: x === old }); return el('label', {}, i, el('span', { textContent: x })); }) : [el('p', { textContent: day.value ? 'Ingen ledige tider denne dagen. Velg en annen dag.' : 'Velg en dag først.' })]));
-    return list.length;
+  const form = $('#form'), day = $('#f-day'), fh = $('#f-h'), fm = $('#f-m'); let guests = 2;
+  day.min = T0.day; day.max = addDays(T0.day, 90); day.value = T0.day;
+  const last = (h) => mins(h[1]) - C.lastSeatingMinutes;
+  { const h = hoursFor(T0.day); if (!h || T0.min + 30 > last(h)) day.value = addDays(T0.day, 1); }
+  for (let m = 0; m < 60; m += C.minuteStep) fm.append(el('option', { value: pad(m), textContent: pad(m) }));
+  function drawTimes(first) {
+    const h = hoursFor(day.value || T0.day), keep = first ? C.defaultTime : `${fh.value || C.defaultTime.slice(0, 2)}:${fm.value}`;
+    fh.replaceChildren(); $('#range').textContent = h ? num(`${h[0]}–${clock(last(h))}`) : t('eClosed'); $('#range').dir = h ? 'ltr' : '';
+    if (h) for (let x = Math.ceil(mins(h[0]) / 60); x <= Math.floor(last(h) / 60); x++) fh.append(el('option', { value: pad(x), textContent: pad(x) }));
+    let want = keep; if (h && first && day.value === T0.day && mins(keep) < T0.min + 30) want = clock(Math.ceil((T0.min + 30) / C.minuteStep) * C.minuteStep);
+    if ($$('option', fh).some((o) => o.value === want.slice(0, 2))) fh.value = want.slice(0, 2); fm.value = want.slice(3) || '00';
   }
-  day.value = t.day; if (!drawSlots()) { day.value = addDays(t.day, 1); drawSlots(); }
-  day.addEventListener('change', drawSlots);
-  $$('[data-step]').forEach((b) => b.addEventListener('click', () => { guests = Math.max(1, Math.min(C.maxGuests, guests + +b.dataset.step)); $('#f-guests').textContent = guests; }));
-
-  const phoneOf = (s) => { let x = s.replace(/[\s().-]/g, ''); x = /^\d{8}$/.test(x) ? '+47' + x : x.replace(/^00/, '+'); return /^\+\d{8,15}$/.test(x) ? x : null; };
-  const fail = (msg, input) => { err.textContent = msg; err.hidden = false; $$('input', form).forEach((i) => i.removeAttribute('aria-invalid')); if (input) { input.setAttribute('aria-invalid', 'true'); input.focus(); } };
-
+  day.addEventListener('change', () => drawTimes());
+  const drawGuests = () => { $('#f-guests').textContent = num(guests); };
+  $$('[data-step]').forEach((b) => b.addEventListener('click', () => { guests = Math.max(1, Math.min(C.maxGuests, guests + +b.dataset.step)); drawGuests(); }));
+  const west = (s) => s.replace(/[۰-۹]/g, (d) => '۰۱۲۳۴۵۶۷۸۹'.indexOf(d)).replace(/[٠-٩]/g, (d) => '٠١٢٣٤٥٦٧٨٩'.indexOf(d));
+  const phoneOf = (s) => { let x = west(s).replace(/[\s().-]/g, ''); x = /^\d{8}$/.test(x) ? '+47' + x : x.replace(/^00/, '+'); return /^\+\d{8,15}$/.test(x) ? x : null; };
+  const gText = (n) => (n === 1 ? t('g1') : t('gn', { n: num(n) }));
   form.addEventListener('submit', async (e) => {
-    e.preventDefault(); err.hidden = true;
-    const time = slots.querySelector(':checked')?.value, nameI = $('#f-name'), phoneI = $('#f-phone');
-    const r = { name: nameI.value.trim(), phone: phoneOf(phoneI.value), guests, day: day.value, time, note: $('#f-note').value.trim() };
-    if (!time) return fail('Velg et klokkeslett.');
-    if (r.name.length < 2) return fail('Skriv navnet ditt.', nameI);
-    if (!r.phone) return fail('Skriv et gyldig mobilnummer, for eksempel åtte sifre.', phoneI);
-    const done = $('#done'), summary = `${longDay(r.day)} klokken ${r.time}, ${r.guests} ${r.guests === 1 ? 'gjest' : 'gjester'}`;
-    if (live) {
-      const btn = $('button[type=submit]', form); btn.disabled = true;
-      try {
-        const res = await fetch(C.supabaseUrl + '/rest/v1/reservations', { method: 'POST', headers: { apikey: C.supabaseKey, 'Content-Type': 'application/json', Prefer: 'return=minimal' }, body: JSON.stringify(r) });
-        if (!res.ok) throw new Error(await res.text());
-      } catch (x) { console.error(x); btn.disabled = false; return fail(`Reservasjonen ble ikke sendt. Prøv igjen, eller ring ${C.phoneText}.`); }
-      btn.disabled = false;
-      done.replaceChildren(el('h3', { textContent: 'Vi har fått ønsket ditt' }), el('p', { textContent: summary + '.' }), el('p', { textContent: `Vi tar kontakt på ${r.phone} for å bekrefte. Bordet er ditt når du har fått svar.` }));
-    } else {
-      const text = `Hei! Jeg vil gjerne reservere bord hos ${C.name}.\n${summary}\nNavn: ${r.name}\nMobil: ${r.phone}` + (r.note ? `\nBeskjed: ${r.note}` : '');
-      const url = `sms:${C.phone}?&body=${encodeURIComponent(text)}`;
-      const copy = el('button', { type: 'button', className: 'btn darkline', textContent: 'Kopier teksten', onclick: async () => { try { await navigator.clipboard.writeText(text); copy.textContent = 'Kopiert'; } catch { copy.textContent = 'Kunne ikke kopiere'; } } });
-      done.replaceChildren(el('h3', { textContent: 'Send meldingen for å reservere' }), el('p', { textContent: summary + '.' }), el('p', { textContent: `Trykk på knappen og send SMS-en. Er du på en datamaskin, kan du kopiere teksten eller ringe ${C.phoneText}.` }), el('div', { className: 'acts' }, el('a', { className: 'btn fire', href: url, textContent: 'Åpne SMS' }), copy));
-    }
-    done.append(el('button', { type: 'button', className: 'btn darkline', textContent: 'Endre eller lag ny', onclick: () => { done.hidden = true; form.hidden = false; } }));
-    form.hidden = true; done.hidden = false; done.focus({ preventScroll: true });
+    e.preventDefault(); const fail = failer($('#err'), form); $('#err').hidden = true;
+    const n = now(), h = hoursFor(day.value), time = `${fh.value}:${fm.value}`, r = { name: $('#f-name').value.trim(), phone: phoneOf($('#f-phone').value), guests, day: day.value, time, note: $('#f-note').value.trim() };
+    if (!r.day || r.day < n.day || r.day > day.max) return fail(t('eDay'), day); if (!h) return fail(t('eClosed'), day);
+    if (!fh.value || mins(time) < mins(h[0]) || mins(time) > last(h)) return fail(t('eHours', { a: num(h[0]), b: num(clock(last(h))) }), fh);
+    if (r.day === n.day && mins(time) < n.min + 15) return fail(t('ePast'), fh);
+    if (r.name.length < 2) return fail(t('eName'), $('#f-name')); if (!r.phone) return fail(t('ePhone'), $('#f-phone'));
+    const box = $('#done'), s = t('sum', { d: longDay(r.day), t: num(time), g: gText(guests) });
+    if (!live) return smsBox(box, form, t('doneSmsH'), s, t('sms', { r: C.name, s, n: r.name, m: r.phone }) + (r.note ? t('smsNote', { b: r.note }) : ''));
+    const b = $('#send'); b.disabled = true;
+    try { const q = await fetch(C.supabaseUrl + '/rest/v1/reservations', { method: 'POST', headers: { apikey: C.supabaseKey, 'Content-Type': 'application/json', Prefer: 'return=minimal' }, body: JSON.stringify(r) }); if (!q.ok) throw new Error(await q.text()); }
+    catch (x) { console.error(x); b.disabled = false; return fail(t('eSend', { n: C.phoneText })); }
+    b.disabled = false; box.replaceChildren(el('h3', { textContent: t('doneLiveH') }), el('p', { textContent: s }), el('p', { textContent: t('doneLiveP', { m: r.phone }) })); finish(box, form);
   });
 
   /* Anmeldelser */
-  const box = $('#reviews'), place = 'https://search.google.com/local/reviews?placeid=' + C.googlePlaceId, write = 'https://search.google.com/local/writereview?placeid=' + C.googlePlaceId;
-  const link = (href, textContent, className) => el('a', { href, textContent, className, target: '_blank', rel: 'noopener' });
-  const stars = (n) => { const s = el('span', { className: 'stars', textContent: '★'.repeat(Math.round(n)) + '☆'.repeat(5 - Math.round(n)) }); s.setAttribute('role', 'img'); s.setAttribute('aria-label', `${n} av 5 stjerner`); return s; };
-  const actions = () => el('div', { className: 'acts' }, link(place, 'Les anmeldelsene på Google', 'btn dark'), link(write, 'Skriv en anmeldelse', 'btn darkline'));
-  function plain() {
-    const show = el('button', { type: 'button', className: 'btn darkline', textContent: 'Vis Google-kortet her', onclick: () => {
-      show.replaceWith(el('iframe', { title: 'Osmani Grill & Wine på Google Maps', loading: 'lazy', referrerPolicy: 'no-referrer-when-downgrade', src: 'https://www.google.com/maps?q=' + encodeURIComponent(C.name + ', ' + C.address) + '&hl=no&output=embed' })); } });
-    box.replaceChildren(el('p', { textContent: 'Gjestene våre skriver på Google. Der ser du alle anmeldelsene, også de kritiske.' }), actions(), el('div', {}, show));
+  const place = 'https://search.google.com/local/reviews?placeid=' + C.googlePlaceId, write = 'https://search.google.com/local/writereview?placeid=' + C.googlePlaceId;
+  const link = (href, textContent, className) => el('a', { href, textContent, className, target: '_blank', rel: 'noopener' }); let G = null;
+  function stars(n) { const s = el('span', { className: 'stars' }); s.style.setProperty('--n', n / 5); s.setAttribute('role', 'img'); s.setAttribute('aria-label', `${n} / 5`); return s; }
+  function drawReviews() {
+    const sc = G ? G.rating : C.rating.score, n = G ? G.userRatingCount : C.rating.count;
+    const score = el('div', { className: 'score' }, el('strong', { textContent: num(sc) }), el('div', {}, stars(sc), el('span', { textContent: t('revCount', { n: num(n) }) }), G ? '' : el('small', { textContent: t('revDate', { d: new Intl.DateTimeFormat(LOC[lang], { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' }).format(new Date(C.rating.date)) }) })));
+    const q = el('div', { className: 'quotes' });
+    if (G?.reviews) for (const r of G.reviews) q.append(el('blockquote', {}, stars(r.rating), el('p', { textContent: r.text?.text || '', dir: 'auto' }), el('footer', {}, link(r.authorAttribution?.uri || place, r.authorAttribution?.displayName || 'Google'), ' ' + (r.relativePublishTimeDescription || ''))));
+    else for (const x of window.OSMANI_QUOTES) q.append(el('blockquote', { lang: 'en', dir: 'ltr' }, el('p', { textContent: `“${x}”` })));
+    $('#reviews').replaceChildren(score, q, el('p', { className: 'fine', textContent: G ? '' : t('revNote') }), el('div', { className: 'acts' }, link(place, t('revAll'), 'btn fire'), link(write, t('revWrite'), 'btn line')));
   }
-  async function google() {
-    const res = await fetch(`https://places.googleapis.com/v1/places/${C.googlePlaceId}?languageCode=no&fields=rating,userRatingCount,reviews,googleMapsUri&key=${C.googleApiKey}`);
-    if (!res.ok) throw new Error('Google svarte ' + res.status);
-    const d = await res.json(), q = el('div', { className: 'quotes' });
-    for (const r of d.reviews || []) {
-      const a = r.authorAttribution || {}, h = el('header'); if (a.photoUri) h.append(el('img', { src: a.photoUri, alt: '', referrerPolicy: 'no-referrer' }));
-      h.append(el('div', {}, link(a.uri || place, a.displayName || 'Google-bruker'), el('div', {}, stars(r.rating), ' ' + (r.relativePublishTimeDescription || ''))));
-      q.append(el('article', {}, h, el('p', { textContent: r.text?.text || '' })));
-    }
-    box.replaceChildren(el('div', { className: 'score' }, el('strong', { textContent: d.rating.toLocaleString('nb-NO') }), stars(d.rating), el('span', { textContent: `${d.userRatingCount} anmeldelser på Google` })), q, actions());
+  if (C.googleApiKey) fetch(`https://places.googleapis.com/v1/places/${C.googlePlaceId}?languageCode=${lang}&fields=rating,userRatingCount,reviews&key=${C.googleApiKey}`).then((r) => (r.ok ? r.json() : Promise.reject(r.status))).then((d) => { G = d; drawReviews(); }).catch((e) => console.warn('Google', e));
+
+  const ARTS = ['persisk-mat-sandvika.html', 'tyrkisk-mat-sandvika.html', 'persian-turkish-food-oslo.html', 'restoran-irani-oslo.html'], AL2 = ['no', 'no', 'en', 'fa'];
+  function apply(first) {
+    const H = document.documentElement; H.lang = lang; H.dir = lang === 'fa' ? 'rtl' : 'ltr'; document.title = t('title');
+    $$('[data-t]').forEach((x) => { x.textContent = t(x.dataset.t); });
+    $$('[data-lang]').forEach((b) => b.setAttribute('aria-pressed', b.dataset.lang === lang)); $('.langs').setAttribute('aria-label', t('lang'));
+    $('#donerPrice').textContent = `${t('from')} ${kr(139)}`; $('#callBtn').textContent = t('callNr', { n: C.phoneText }); $('#omid').alt = t('omidAlt');
+    $('#bookLead').textContent = t(live ? 'bookLive' : 'bookSms'); $('#privacy').textContent = t(live ? 'privLive' : 'privSms'); $('#send').textContent = t(live ? 'book' : 'makeSms'); $('#bigQ').textContent = t('big', { n: num(C.maxGuests) });
+    fh.setAttribute('aria-label', t('hour')); fm.setAttribute('aria-label', t('minute')); $$('[data-step]').forEach((b) => b.setAttribute('aria-label', t(b.dataset.step > 0 ? 'more' : 'fewer')));
+    $('#kitchens').replaceChildren(...[['persisk', 'joojeh'], ['tyrkisk', 'adana'], ['kebab', 'bacon'], ['dessert', 'baklava']].map(([id, i]) => el('button', { type: 'button', onclick: () => goCat(id === 'kebab' ? 'kebab' : id) }, el('img', { src: `assets/mini/${i}.webp`, alt: '', loading: 'lazy', width: 400, height: 300 }), el('span', { textContent: TX[lang].kitchens[id] }))));
+    $('#arts').replaceChildren(...ARTS.map((f, i) => el('li', {}, el('a', { href: f, textContent: TX[lang].arts[i], lang: AL2[i], dir: 'auto' }))));
+    $('#done').hidden = $('#pdone').hidden = true; form.hidden = $('#pform').hidden = false;
+    drawHours(); drawPick(); drawMenu(); drawParty(); drawTimes(first); drawGuests(); drawReviews(); if (dlg.open && shown) openDish(shown); window.__scene?.relayout();
   }
-  plain();
-  if (C.googleApiKey) google().catch((e) => { console.warn(e); });
+  $$('[data-lang]').forEach((b) => b.addEventListener('click', () => { lang = b.dataset.lang; try { localStorage.setItem('osmani-lang', lang); } catch { /* privat modus */ } const u = new URL(location.href); lang === 'no' ? u.searchParams.delete('lang') : u.searchParams.set('lang', lang); history.replaceState(null, '', u); apply(); }));
+  apply(true);
 })();

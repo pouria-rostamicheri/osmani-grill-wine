@@ -5,6 +5,7 @@ window.OSMANI = {
   phoneText: '919 00 040',
   address: 'Elias Smiths vei 20D, 1337 Sandvika',
   orderUrl: 'https://sandvikaosmanikebab.winorder.no',
+  siteUrl: 'https://pouria-rostamicheri.github.io/osmani-grill-wine/',
 
   // 0 = søndag … 6 = lørdag
   hours: {
@@ -18,8 +19,20 @@ window.OSMANI = {
   },
   // Dager med stengt eller andre tider: { '2027-05-17': null, '2027-12-24': ['11:00','15:00'] }
   specialDays: {},
-  lastSeatingMinutes: 60, // siste bord så mange minutter før stengetid
+  lastSeatingMinutes: 45, // siste bord så mange minutter før stengetid
+  defaultTime: '18:00',   // tiden som er valgt når gjesten åpner skjemaet
+  minuteStep: 15,         // minutter gjesten kan velge: 00, 15, 30, 45
   maxGuests: 12,
+
+  // Vurdering vist på siden når googleApiKey er tom. Oppdater tallene og datoen selv.
+  rating: { score: 4.2, count: 314, date: '2026-12-26' },
+
+  // Pakker for selskap. Sett price til et tall (kroner per person) når prisen er klar.
+  packages: [
+    { id: 'persisk', img: 'superpers', price: null },
+    { id: 'tyrkisk', img: 'supertyrk', price: null },
+    { id: 'meze', img: 'tyrkmeze', price: null },
+  ],
 
   // Reservasjoner i konsollen. Tomt = gjesten sender reservasjonen som SMS.
   supabaseUrl: '',

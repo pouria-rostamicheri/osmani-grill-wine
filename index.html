@@ -3,119 +3,121 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Osmani Grill & Wine – persisk og tyrkisk grill i Sandvika</title>
-<meta name="description" content="Persisk og tyrkisk restaurant i Sandvika. Se menyen, bestill mat til henting eller reserver bord.">
+<title>Osmani Grill & Wine – persisk og tyrkisk restaurant i Sandvika</title>
+<meta name="description" content="Persisk og tyrkisk restaurant i Sandvika, vest for Oslo. Koobideh, joojeh, adana, iskender, kebab, burger og baklava. Bestill mat, reserver bord eller få catering.">
 <!-- Fjern neste linje når siden skal vises i Google -->
 <meta name="robots" content="noindex">
-<meta name="theme-color" content="#08202d">
-<link rel="icon" href="assets/icon.png">
-<link rel="apple-touch-icon" href="assets/icon.png">
+<link rel="canonical" href="https://pouria-rostamicheri.github.io/osmani-grill-wine/">
+<link rel="alternate" hreflang="no" href="https://pouria-rostamicheri.github.io/osmani-grill-wine/">
+<link rel="alternate" hreflang="en" href="https://pouria-rostamicheri.github.io/osmani-grill-wine/?lang=en">
+<link rel="alternate" hreflang="fa" href="https://pouria-rostamicheri.github.io/osmani-grill-wine/?lang=fa">
+<meta property="og:type" content="restaurant"><meta property="og:title" content="Osmani Grill & Wine, Sandvika"><meta property="og:description" content="Persisk og tyrkisk grill vest for Oslo"><meta property="og:image" content="https://pouria-rostamicheri.github.io/osmani-grill-wine/assets/mat/koobideh.webp">
+<script type="application/ld+json">
+{"@context":"https://schema.org","@type":"Restaurant","name":"Osmani Grill & Wine","image":"https://pouria-rostamicheri.github.io/osmani-grill-wine/assets/mat/koobideh.webp","url":"https://pouria-rostamicheri.github.io/osmani-grill-wine/","telephone":"+4791900040","servesCuisine":["Persian","Iranian","Turkish","Middle Eastern","Kebab"],"priceRange":"$$","address":{"@type":"PostalAddress","streetAddress":"Elias Smiths vei 20D","postalCode":"1337","addressLocality":"Sandvika","addressRegion":"Akershus","addressCountry":"NO"},"geo":{"@type":"GeoCoordinates","latitude":59.8915,"longitude":10.519},"areaServed":["Sandvika","Bærum","Asker","Oslo"],"acceptsReservations":"True","hasMenu":"https://pouria-rostamicheri.github.io/osmani-grill-wine/#meny","openingHoursSpecification":[{"@type":"OpeningHoursSpecification","dayOfWeek":["Monday","Tuesday","Wednesday","Thursday"],"opens":"10:00","closes":"21:00"},{"@type":"OpeningHoursSpecification","dayOfWeek":"Friday","opens":"10:00","closes":"22:00"},{"@type":"OpeningHoursSpecification","dayOfWeek":"Saturday","opens":"11:00","closes":"22:00"},{"@type":"OpeningHoursSpecification","dayOfWeek":"Sunday","opens":"11:00","closes":"21:00"}]}
+</script>
+<meta name="theme-color" content="#062a35">
+<link rel="icon" href="assets/icon.png"><link rel="apple-touch-icon" href="assets/icon.png">
 <link rel="preload" href="assets/reem-kufi-latin-600-normal.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="styles.css?v=2">
+<link rel="stylesheet" href="styles.css?v=3">
 </head>
 <body>
-<a class="skip" href="#meny">Hopp til menyen</a>
+<a class="skip" href="#meny" data-t="skip">Hopp til menyen</a>
 <header class="top">
-  <a class="brand" href="#start"><img src="assets/emblem-light.png" alt="" width="45" height="50"><span>Osmani<small>Grill & Wine</small></span></a>
-  <nav aria-label="Hovedmeny">
-    <a href="#meny">Meny</a><a href="#bord">Reserver bord</a><a href="#anmeldelser">Anmeldelser</a><a href="#finn">Finn oss</a>
-  </nav>
-  <a class="btn fire" data-order href="#">Bestill mat</a>
+  <a class="brand" href="#start"><img src="assets/emblem-light.png" alt="" width="40" height="44"><span>Osmani</span></a>
+  <nav><a href="#meny" data-t="nMenu">Meny</a><a href="#selskap" data-t="nParty">Selskap</a><a href="#bord" data-t="nBook">Reserver bord</a><a href="#anmeldelser" data-t="nReviews">Anmeldelser</a><a href="#om" data-t="nAbout">Om oss</a><a href="#finn" data-t="nFind">Finn oss</a></nav>
+  <div class="langs" role="group" aria-label="Språk"><button type="button" data-lang="fa" lang="fa">فارسی</button><button type="button" data-lang="en" lang="en">English</button><button type="button" data-lang="no" lang="no">Norsk</button></div>
 </header>
 
 <main>
-<section class="story" id="start" aria-label="Fra grillen til bordet">
+<section class="story" id="start">
   <div class="stage">
-    <canvas id="scene" aria-hidden="true"></canvas>
-    <div class="scrim"></div>
-    <div class="beat on">
-      <h1>Persisk og tyrkisk grill i Sandvika</h1>
-      <p>Spyd over glør, safranris og meze. Spis hos oss eller hent med deg.</p>
-      <div class="acts"><a class="btn fire" data-order href="#">Bestill mat</a><a class="btn line" href="#bord">Reserver bord</a></div>
+    <canvas id="scene" aria-hidden="true"></canvas><div class="scrim"></div>
+    <div class="beat first on">
+      <h1 class="logo"><img src="assets/emblem-light.png" alt="" width="446" height="496"><span><b>Osmani</b><i>Grill & Wine</i></span></h1>
+      <p class="tag" data-t="tag">Persisk og tyrkisk grill i Sandvika</p>
+      <p class="lead" data-t="lead"></p>
+      <div class="acts"><a class="btn fire" data-order href="#" data-t="order">Bestill mat</a><a class="btn line" href="#bord" data-t="book">Reserver bord</a></div>
       <p class="open" id="open"></p>
     </div>
     <div class="beat">
-      <h2>Koobideh</h2>
-      <p>To spyd med lam, løk, salt og pepper. Serveres med safranris, grillet tomat og salat.</p>
-      <p class="price">279 kr</p>
-      <a class="btn line" href="#persisk" data-cat="persisk">Se de persiske rettene</a>
+      <h2 id="pickName">Koobideh</h2><p id="pickText"></p><p class="price" id="pickPrice"></p>
+      <div class="chips" id="chips" role="group"></div>
+      <button type="button" class="btn line" id="pickMore" data-t="seeDish"></button>
     </div>
     <div class="beat">
-      <h2>Döner og shawarma</h2>
-      <p>Lam eller kylling i pita, rull eller på tallerken.</p>
-      <p class="price">fra 139 kr</p>
-      <a class="btn line" href="#kebab" data-cat="kebab">Se kebabmenyen</a>
+      <h2 data-t="donerH"></h2><p data-t="donerP"></p><p class="price" id="donerPrice"></p>
+      <a class="btn line" href="#meny" data-cat="kebab" data-t="donerB"></a>
     </div>
   </div>
 </section>
 
-<section class="menu" id="meny">
-  <div class="wrap">
-    <h2>Meny</h2>
-    <div class="tabs" role="tablist" aria-label="Kategorier" id="tabs"></div>
-    <div id="panel" role="tabpanel" tabindex="-1"></div>
-    <p class="fine">Prisene er i kroner og følger nettbestillingen. Bestillingssiden viser hva som er tilgjengelig i dag.</p>
-    <details class="allergens"><summary>Allergener</summary><dl id="allergens"></dl><p>Har du allergi, si fra til oss før du bestiller. Vi kan ikke utelukke spor.</p></details>
-  </div>
-</section>
+<div class="band" aria-hidden="true"></div>
+<section class="menu" id="meny"><div class="wrap">
+  <h2 data-t="menuH">Meny</h2><p class="sub" data-t="menuP"></p>
+  <div class="tabs" role="tablist" id="tabs"></div>
+  <ul class="cards" id="panel" role="tabpanel"></ul>
+  <p class="fine" id="catNote" hidden></p><p class="fine" data-t="priceNote"></p>
+</div></section>
 
-<section class="book" id="bord">
-  <div class="wrap two">
-    <div class="intro">
-      <h2>Reserver bord</h2>
-      <p id="bookLead"></p>
-      <p>Er dere flere enn tolv, <a data-tel href="#">ring oss</a>, så finner vi en løsning.</p>
-    </div>
-    <form id="form" novalidate>
-      <div class="field"><label for="f-day">Dag</label><input id="f-day" name="day" type="date" required></div>
-      <div class="field"><label for="f-guests">Antall gjester</label>
-        <div class="stepper"><button type="button" data-step="-1" aria-label="Færre gjester">−</button><output id="f-guests" aria-live="polite">2</output><button type="button" data-step="1" aria-label="Flere gjester">+</button></div></div>
-      <fieldset class="field wide"><legend>Tid</legend><div class="slots" id="slots"></div></fieldset>
-      <div class="field"><label for="f-name">Navn</label><input id="f-name" name="name" autocomplete="name" maxlength="80" required></div>
-      <div class="field"><label for="f-phone">Mobilnummer</label><input id="f-phone" name="phone" type="tel" inputmode="tel" autocomplete="tel" maxlength="20" required></div>
-      <div class="field wide"><label for="f-note">Beskjed, hvis du har en</label><input id="f-note" name="note" maxlength="300"></div>
-      <p class="error wide" id="err" role="alert" hidden></p>
-      <button class="btn fire wide" type="submit">Reserver bord</button>
-      <p class="fine wide" id="privacy"></p>
-    </form>
-    <div id="done" class="done" tabindex="-1" hidden></div>
-  </div>
-</section>
+<section class="party" id="selskap"><div class="wrap">
+  <h2 data-t="partyH"></h2><p class="sub" data-t="partyP"></p>
+  <div class="packs" id="packs"></div>
+  <form id="pform" class="card" novalidate>
+    <div><label for="p-type" data-t="pType"></label><select id="p-type"></select></div>
+    <div><label for="p-guests" data-t="pGuests"></label><input id="p-guests" type="number" inputmode="numeric" min="1" max="1000"></div>
+    <div><label for="p-date" data-t="pDate"></label><input id="p-date" type="date"></div>
+    <div class="wide"><label for="p-note" data-t="pNote"></label><input id="p-note" maxlength="300"></div>
+    <p class="error wide" id="perr" role="alert" hidden></p>
+    <button class="btn fire wide" data-t="pSend"></button>
+  </form>
+  <div id="pdone" class="card done" tabindex="-1" hidden></div>
+</div></section>
 
-<section class="reviews" id="anmeldelser">
-  <div class="wrap">
-    <h2>Anmeldelser</h2>
-    <div id="reviews"></div>
-  </div>
-</section>
+<section class="book" id="bord"><div class="wrap two">
+  <div class="intro"><h2 data-t="bookH"></h2><p id="bookLead"></p><p><span id="bigQ"></span> <a data-tel href="#" data-t="bigCall"></a>.</p></div>
+  <form id="form" class="card" novalidate>
+    <div><label for="f-day" data-t="day"></label><input id="f-day" type="date" required></div>
+    <div><span class="lab" id="gl" data-t="guests"></span><div class="stepper" role="group" aria-labelledby="gl"><button type="button" data-step="-1">−</button><output id="f-guests" aria-live="polite">2</output><button type="button" data-step="1">+</button></div></div>
+    <div class="wide"><span class="lab" id="tl" data-t="time"></span><div class="clock" role="group" aria-labelledby="tl" dir="ltr"><select id="f-h"></select><b>:</b><select id="f-m"></select></div><p class="hint" id="range"></p></div>
+    <div><label for="f-name" data-t="name"></label><input id="f-name" autocomplete="name" maxlength="80" required></div>
+    <div><label for="f-phone" data-t="phone"></label><input id="f-phone" type="tel" inputmode="tel" autocomplete="tel" maxlength="20" dir="ltr" required></div>
+    <div class="wide"><label for="f-note" data-t="note"></label><input id="f-note" maxlength="300"></div>
+    <p class="error wide" id="err" role="alert" hidden></p>
+    <button class="btn fire wide" type="submit" id="send"></button><p class="hint wide" id="privacy"></p>
+  </form>
+  <div id="done" class="card done" tabindex="-1" hidden></div>
+</div></section>
 
-<section class="find" id="finn">
-  <div class="wrap two">
-    <div>
-      <h2>Finn oss</h2>
-      <p class="addr" id="addr"></p>
-      <div class="acts"><a class="btn dark" id="maps" target="_blank" rel="noopener" href="#">Få veibeskrivelse</a><a class="btn darkline" data-tel href="#">Ring <span data-phone></span></a></div>
-    </div>
-    <table class="hours"><caption>Åpningstider</caption><tbody id="hours"></tbody></table>
-  </div>
-</section>
+<section class="reviews" id="anmeldelser"><div class="wrap"><h2 data-t="revH"></h2><div id="reviews"></div></div></section>
+
+<div class="band" aria-hidden="true"></div>
+<section class="about" id="om"><div class="wrap two">
+  <figure><div class="arch"><img id="omid" src="assets/omid.webp" width="900" height="1209" alt="" loading="lazy"></div><figcaption data-t="omid"></figcaption></figure>
+  <div class="txt"><h2 data-t="aboutH"></h2><p data-t="about1"></p><p data-t="about2"></p><div class="kitchens" id="kitchens"></div></div>
+</div></section>
+
+<section class="find" id="finn"><div class="wrap two">
+  <div><h2 data-t="findH"></h2><p class="addr" id="addr" dir="ltr"></p><div class="acts"><a class="btn fire" id="maps" target="_blank" rel="noopener" href="#" data-t="route"></a><a class="btn line" data-tel href="#" id="callBtn"></a></div></div>
+  <table class="hours"><caption data-t="hoursH"></caption><tbody id="hours"></tbody></table>
+</div></section>
 </main>
 
 <footer><div class="wrap">
-  <img src="assets/emblem-light.png" alt="Osmani Grill & Wine" width="72" height="80">
-  <p>Kjøkkenet vårt er inspirert av eieren, som kommer fra Iran og vokste opp i Tyrkia.</p>
-  <p><a href="konsoll.html">For ansatte</a></p>
+  <img src="assets/emblem-light.png" alt="Osmani Grill & Wine" width="86" height="96">
+  <div><h2 data-t="artH"></h2><ul id="arts"></ul></div>
+  <a href="konsoll.html" data-t="staff"></a>
 </div></footer>
 
-<div class="dock"><a class="btn fire" data-order href="#">Bestill mat</a><a class="btn line" href="#bord">Reserver</a><a class="btn line" data-tel href="#" aria-label="Ring restauranten">Ring</a></div>
+<dialog id="dish" aria-labelledby="d-name"><button type="button" class="x" id="d-close">×</button><div class="pic"><img id="d-img" alt="" width="840" height="630"><span id="d-ref" data-t="refPhoto" hidden></span></div>
+  <div class="info"><h2 id="d-name"></h2><p id="d-text"></p><dl id="d-price"></dl><p id="d-al" hidden></p><p class="hint" data-t="askAllergy"></p><a class="btn fire" data-order href="#" data-t="order"></a></div></dialog>
 
-<script src="config.js"></script><script src="menu.js"></script><script src="app.js"></script>
+<div class="dock"><a class="btn fire" data-order href="#" data-t="order">Bestill mat</a><a class="btn line" href="#bord" data-t="bookShort">Reserver</a><a class="btn line" data-tel href="#" data-t="call">Ring</a></div>
+
+<script src="config.js?v=3"></script><script src="i18n.js?v=3"></script><script src="menu.js?v=3"></script><script src="app.js?v=3"></script>
 <script type="module">
-  const canvas = document.getElementById('scene'), story = document.querySelector('.story');
-  const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
-  const progress = () => { const r = story.getBoundingClientRect(); return Math.max(0, Math.min(2, (-r.top / (r.height - innerHeight)) * 2)); };
-  try { const { start } = await import('./assets/scene.js?v=2'); window.__scene = start(canvas, { getProgress: progress, reduced }); document.body.classList.add('has3d'); }
+  const story = document.querySelector('.story'), reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const getProgress = () => { const r = story.getBoundingClientRect(); return Math.max(0, Math.min(2, (-r.top / (r.height - innerHeight)) * 2)); };
+  try { const { start } = await import('./assets/scene.js?v=3'); window.__scene = start(document.getElementById('scene'), { getProgress, reduced }); if (window.__dish) window.__scene.setDish(window.__dish); }
   catch (e) { console.warn('3D er ikke tilgjengelig', e); document.body.classList.add('no3d'); }
 </script>
-</body>
-</html>
+</body></html>
