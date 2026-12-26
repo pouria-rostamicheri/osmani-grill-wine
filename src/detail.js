@@ -24,6 +24,11 @@ const KIND = {
     float b=smoothstep(.4,.6,fb(p*7.5+5.));c=mix(c,vec3(.2,.055,.008),b*.62);c=mix(c,vec3(.02,.008,.004),smoothstep(.55,.67,fb(p*8.5+5.))*.9);
     float pep=smoothstep(.87,.92,n3(p*52.));c=mix(c,vec3(.03,.015,.01),pep*.7);
     fH=fi*.006+a*.02+g*.003;fR=mix(.58,.2,smoothstep(.4,.62,fb(p*4.+9.)));`,
+  // whole cuts of beef and lamb: long fibres, dark crust, pink-brown core tones
+  beef: `float a=fb(p*5.),fi=n3(vec3(p.x*16.,p.y*46.,p.z*9.)),g=n3(p*64.);
+    c*=.62+.7*a;c*=.72+.45*fi;float s=smoothstep(.4,.62,fb(p*vec3(6.,6.,8.)+3.));c=mix(c,vec3(.03,.012,.007),s*.72);
+    c=mix(c,vec3(.03,.028,.01),smoothstep(.88,.93,n3(p*44.+9.))*.6);
+    fH=fi*.009+a*.018+g*.004;fR=mix(.58,.22,smoothstep(.4,.6,fb(p*4.+6.)))+s*.1;`,
   // tomato skin: speckle, wrinkles round the burnt spots
   tomato: `float a=fb(p*3.5),sp=n3(p*75.);c*=.72+.5*a;c=mix(c,vec3(.72,.2,.03),smoothstep(.8,.95,sp)*.22);
     float b=fb(p*vec3(5.,3.4,5.)+3.);float k=smoothstep(.44,.55,b);c=mix(c,vec3(.13,.02,.008),smoothstep(.36,.47,b)*.7);c=mix(c,vec3(.012,.006,.005),k*.92);

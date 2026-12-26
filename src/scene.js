@@ -41,7 +41,7 @@ function drawTiles(g, s, bump) {
     }
     g.closePath(); g.fillStyle = fill; g.fill();
   };
-  g.fillStyle = bump ? '#ddd' : '#0f6f80'; g.fillRect(0, 0, s, s);
+  g.fillStyle = bump ? '#ddd' : '#0b8791'; g.fillRect(0, 0, s, s);
   const r = s / 2;
   const at = [[r, r], [0, 0], [s, 0], [0, s], [s, s]];
   const stars = at.slice(0, 1);
@@ -50,7 +50,7 @@ function drawTiles(g, s, bump) {
     star(x, y, r * 0.95, bump ? '#ddd' : '#123f7a');
     if (!bump) {
       star(x, y, r * 0.62, '#e4e6da'); star(x, y, r * 0.54, '#0d2f5e');
-      star(x, y, r * 0.3, '#d99a34'); star(x, y, r * 0.16, '#6d1530');
+      star(x, y, r * 0.3, '#f0a52a'); star(x, y, r * 0.16, '#a5122f');
     }
   }
   for (const [x, y] of at.slice(1)) {
@@ -90,7 +90,7 @@ export function start(canvas, { getProgress, reduced }) {
   renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 
   const scene = new THREE.Scene();
-  const bg = C('#08202d');
+  const bg = C('#062a35');
   scene.background = bg;
   scene.fog = new THREE.Fog(bg, 9, 21);
   const pm = new THREE.PMREMGenerator(renderer);
@@ -135,7 +135,7 @@ export function start(canvas, { getProgress, reduced }) {
     fog: false,
     vertexShader: 'varying vec3 p;void main(){p=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
     fragmentShader: `varying vec3 p;void main(){float x=mod(p.x+27.-5.5+11.,11.)-5.5;
-      float d=length(vec2(x*.8,(p.y+3.2)*.62));vec3 c=mix(vec3(.62,.2,.05),vec3(.10,.018,.05),smoothstep(0.,2.6,d));
+      float d=length(vec2(x*.8,(p.y+3.2)*.62));vec3 c=mix(vec3(.85,.26,.05),vec3(.19,.012,.05),smoothstep(0.,2.6,d));
       gl_FragColor=vec4(mix(c,vec3(.012,.03,.045),smoothstep(1.6,5.4,d)),1.);}`,
   }));
   glow.position.set(11, 3.6, -6.4); scene.add(glow);
@@ -175,7 +175,33 @@ export function start(canvas, { getProgress, reduced }) {
     const m = new THREE.Mesh(g, meatMat); m.castShadow = m.receiveShadow = true; return m;
   }
   const chickenMat = food('chicken', { clearcoat: 0.35 });
-  function chunk(size) {
+  const beefMat = food('beef', { clearcoat: 0.3 });
+  const boneMat = new THREE.MeshPhysicalMaterial({ color: '#d9c39a', roughness: 0.5, clearcoat: 0.3, bumpMap: grain, bumpScale: 1.2 });
+  // fillet strip, pounded thin with knife marks
+  function barg() {
+    const off = rnd() * 60, g = new THREE.BoxGeometry(0.5, 0.13, 2.05, 24, 8, 150);
+    paint(g, (v) => {
+      const t = v.z / 1.025, e = Math.pow(Math.max(0, 1 - Math.pow(Math.abs(t), 12)), 0.5), ex = v.x / 0.25;
+      const cut = Math.pow(0.5 + 0.5 * Math.sin(v.z * 26 + v.x * 5 + noise.noise(v.z * 3, off) * 1.5), 6), n = noise.noise3d(v.x * 3 + off, v.y * 3, v.z * 3);
+      v.x *= e * (1 + 0.12 * noise.noise(v.z * 3.4, off + (ex > 0 ? 9 : 0)) + 0.05 * Math.sin(v.z * 26));
+      v.y = v.y * (1 - 0.55 * Math.pow(Math.abs(ex), 5)) * e * (1 + 0.2 * n) - Math.sign(v.y) * cut * 0.016 + 0.03 * noise.noise(v.z * 2, off + 4);
+      return C('#8c4a2c').lerp(C('#b06a42'), clamp(0.5 + n * 0.8, 0, 1)).multiplyScalar(1 - cut * 0.55).lerp(C('#2a100a'), Math.pow(Math.abs(ex), 6) * 0.6);
+    });
+    const m = new THREE.Mesh(g, beefMat); m.castShadow = m.receiveShadow = true; return m;
+  }
+  // lamb chop with its rib
+  function chop() {
+    const o = new THREE.Group(), off = rnd() * 80, g = new THREE.IcosahedronGeometry(1, 14);
+    paint(g, (v) => {
+      const n = noise.noise3d(v.x * 1.4 + off, v.y * 1.4, v.z * 1.4), rim = smooth(0.55, 1, Math.hypot(v.x, v.z));
+      v.set(v.x * 0.36 * (1 + n * 0.16), v.y * 0.15 * (1 + n * 0.25), v.z * 0.235 * (1 + n * 0.16)); v.x += v.z * v.z * 0.7;
+      return C('#8d4a30').lerp(C('#b0694a'), clamp(0.5 + n, 0, 1)).lerp(C('#c08a52'), rim * 0.35);
+    });
+    const meat = new THREE.Mesh(g, beefMat), curve = new THREE.CatmullRomCurve3([V(-0.2, 0, 0.1), V(-0.45, 0.02, 0.05), V(-0.72, 0.05, -0.06), V(-0.92, 0.07, -0.2)]);
+    const bone = new THREE.Mesh(new THREE.TubeGeometry(curve, 24, 0.042, 10), boneMat), end = new THREE.Mesh(new THREE.SphereGeometry(0.055, 14, 10), boneMat); end.position.set(-0.92, 0.07, -0.2);
+    o.add(meat, bone, end); o.traverse((q) => { q.castShadow = q.receiveShadow = true; }); return o;
+  }
+  function chunk(size, beef) {
     const off = rnd() * 80, g = new THREE.IcosahedronGeometry(1, 14), sx = 0.88 + rnd() * 0.3, sy = 0.82 + rnd() * 0.3, sk = (rnd() - 0.5) * 0.5;
     paint(g, (v) => {
       const e = 5.5, q = Math.pow(Math.pow(Math.abs(v.x), e) + Math.pow(Math.abs(v.y), e) + Math.pow(Math.abs(v.z), e), -1 / e);
@@ -183,10 +209,10 @@ export function start(canvas, { getProgress, reduced }) {
       const corner = smooth(1.12, 1.5, q);
       v.multiplyScalar(size * (q * 0.8 + 0.14) * (1 + n * 0.16 + m * 0.06));
       v.x = v.x * sx + v.z * sk * 0.35; v.y *= sy;
-      const c = C('#c96f14').lerp(C('#e2951f'), clamp(0.5 + n * 0.8, 0, 1));
+      const c = beef ? C('#7a3d25').lerp(C('#a05c3c'), clamp(0.5 + n * 0.8, 0, 1)) : C('#c96f14').lerp(C('#e2951f'), clamp(0.5 + n * 0.8, 0, 1));
       return c.lerp(C('#4a1d08'), clamp(corner * 0.75 + smooth(0.25, 0.7, m) * 0.5, 0, 0.88));
     });
-    const m = new THREE.Mesh(g, chickenMat); m.castShadow = m.receiveShadow = true; return m;
+    const m = new THREE.Mesh(g, beef ? beefMat : chickenMat); m.castShadow = m.receiveShadow = true; return m;
   }
   const tomatoMat = food('tomato', { clearcoat: 0.55, clearcoatRoughness: 0.16 });
   function tomato(size) {
@@ -202,14 +228,17 @@ export function start(canvas, { getProgress, reduced }) {
   }
   function skewer(kind) {
     const s = new THREE.Group();
-    const blade = new THREE.Mesh(new THREE.BoxGeometry(kind === 'k' ? 0.15 : 0.07, 0.022, 3.9), steel);
+    const blade = new THREE.Mesh(new THREE.BoxGeometry('kg'.includes(kind) ? 0.15 : 0.07, 0.022, 3.9), steel);
     blade.position.z = 0.35; blade.castShadow = true; s.add(blade);
-    const tip = new THREE.Mesh(new THREE.ConeGeometry(kind === 'k' ? 0.1 : 0.05, 0.3, 4), steel);
+    const tip = new THREE.Mesh(new THREE.ConeGeometry('kg'.includes(kind) ? 0.1 : 0.05, 0.3, 4), steel);
     tip.scale.z = 0.16; tip.rotation.x = -Math.PI / 2; tip.position.z = -1.72; s.add(tip);
     const grip = new THREE.Mesh(new THREE.TorusGeometry(0.13, 0.022, 10, 24), copper);
     grip.position.z = 2.42; grip.rotation.x = Math.PI / 2; s.add(grip);
     if (kind === 'k') s.add(koobideh());
     if (kind === 'c') for (let i = 0; i < 6; i++) { const m = chunk(0.222); m.position.set((rnd() - 0.5) * 0.05, (rnd() - 0.5) * 0.05, -0.95 + i * 0.385); m.rotation.set((rnd() - 0.5) * 0.3, (rnd() - 0.5) * 0.4, rnd() * 6); s.add(m); }
+    if (kind === 'b') for (let i = 0; i < 6; i++) { const m = chunk(0.23, true); m.position.set((rnd() - 0.5) * 0.05, (rnd() - 0.5) * 0.04, -0.95 + i * 0.385); m.rotation.set((rnd() - 0.5) * 0.3, (rnd() - 0.5) * 0.4, rnd() * 6); s.add(m); }
+    if (kind === 'g') s.add(barg());
+    if (kind === 'l') for (let i = 0; i < 4; i++) { const m = chop(); m.position.z = -0.8 + i * 0.52; m.rotation.z = (rnd() - 0.5) * 0.25; m.rotation.y = (rnd() - 0.5) * 0.25; s.add(m); }
     if (kind === 't') for (let i = 0; i < 4; i++) { const m = tomato(0.27); m.position.z = -0.78 + i * 0.54; m.rotation.x = Math.PI / 2; s.add(m); }
     return s;
   }
@@ -277,13 +306,22 @@ export function start(canvas, { getProgress, reduced }) {
 
   const layout = ['c', 'k', 't', 'k', 'c', 'k', 'k'];
   const skewers = layout.map((k, i) => {
-    const s = skewer(k); s.position.set((i - 3) * 0.78, 0.06, 0); s.userData.home = s.position.clone(); scene.add(s); return s;
+    let s;
+    if (i === 3 || i === 5) { s = new THREE.Group(); s.userData.sets = {}; for (const q of 'kcblg') { const o = skewer(q); s.userData.sets[q] = o; o.visible = q === 'k'; s.add(o); } } else s = skewer(k);
+    s.position.set((i - 3) * 0.78, 0.06, 0); s.userData.home = s.position.clone(); scene.add(s); return s;
   });
   const movers = [skewers[3], skewers[5]];
+  const DISH = { koobideh: 'kk', joojeh: 'cc', chenjeh: 'bb', shishlik: 'll', barg: 'gg', joojekoob: 'ck' };
+  let pop = 1;
+  function setDish(id) {
+    const d = DISH[id]; if (!d) return;
+    movers.forEach((m, i) => { for (const q in m.userData.sets) m.userData.sets[q].visible = q === d[i]; });
+    pop = reduced ? 1 : 0; if (reduced) frame(0);
+  }
 
   // the grill master
   let chef = null;
-  const ready = loadChef(new URL('./chef.bin?v=2', import.meta.url), { reduced }).then((c) => {
+  const ready = loadChef(new URL('./chef.bin?v=4', import.meta.url), { reduced }).then((c) => {
     chef = c; c.root.position.set(-0.05, -1.35, -2.72); scene.add(c.root); if (reduced) frame(0);
   }).catch((e) => console.warn(e));
   const face = new THREE.SpotLight('#ffe2c2', 0, 14, 0.36, 0.8, 1.6); face.position.set(2.4, 3.6, 2.4); face.target.position.set(0, 1.5, -2.6); scene.add(face, face.target);
@@ -337,7 +375,7 @@ export function start(canvas, { getProgress, reduced }) {
     M.compose(V(X * 1.4 * bump * stray, h * 0.53 * bump + rnd() * 0.03 + 0.01, Z * 0.86 * bump * stray), Q, V(sc, sc, sc));
     rice.setMatrixAt(i, M);
     const e = 0.52 - (u + noise.noise(X * 3.4, Z * 3.4 + 9) * 0.24), saf = clamp(e * 5 + (rnd() - 0.45) * 0.9, 0, 1);
-    rice.setColorAt(i, C('#e4d9bd').lerp(C('#fbf5e6'), rnd()).lerp(C('#f0a200').lerp(C('#d87600'), rnd() * 0.8), saf));
+    rice.setColorAt(i, C('#e4d9bd').lerp(C('#fbf5e6'), rnd()).lerp(C('#ffc414').lerp(C('#f09a00'), rnd() * 0.8), saf));
   }
   rice.castShadow = rice.receiveShadow = true; mound.add(rice);
 
@@ -438,7 +476,7 @@ export function start(canvas, { getProgress, reduced }) {
     camera.aspect = W / Hh; camera.fov = tall ? 46 : 34;
     // keep the subject clear of the text: lower third on phones, left side on wide screens
     if (tall) camera.setViewOffset(W, Hh, 0, Hh * 0.17, W, Hh);
-    else camera.setViewOffset(W, Hh, -W * 0.19, 0, W, Hh);
+    else camera.setViewOffset(W, Hh, (document.documentElement.dir === 'rtl' ? 1 : -1) * W * 0.19, 0, W, Hh);
     camera.updateProjectionMatrix();
   }
 
@@ -462,7 +500,7 @@ export function start(canvas, { getProgress, reduced }) {
     if (!W) return;
     const goal = getProgress();
     p += (goal - p) * (reduced ? 1 : 1 - Math.exp(-dt * 6));
-    time.value += dt;
+    time.value += dt; pop = Math.min(1, pop + dt * 1.9);
     const t = time.value;
     vel *= Math.exp(-dt * 2.2); spinY += vel + (reduced ? 0 : dt * 0.22);
 
@@ -487,9 +525,9 @@ export function start(canvas, { getProgress, reduced }) {
       const m = movers.indexOf(s);
       if (m < 0) { s.position.copy(home); s.rotation.set(0, Math.PI, turn); return; }
       const q = smooth(0.1 + m * 0.07, 0.82 + m * 0.07, p);
-      const tr = spinY * 0.35, cx = 0.02, cz = 0.32 + m * 0.5;
+      const tr = spinY * 0.35, cx = 0.02, cz = 0.34 + m * 0.52;
       const end = V(11 + cx * Math.cos(tr) + cz * Math.sin(tr), -0.5, -cx * Math.sin(tr) + cz * Math.cos(tr));
-      s.position.lerpVectors(home, end, q); s.position.y += Math.sin(q * Math.PI) * 0.95;
+      s.position.lerpVectors(home, end, q); s.position.y += Math.sin(q * Math.PI) * 0.95 + Math.sin(pop * Math.PI) * 0.35; s.scale.setScalar(0.75 + 0.25 * smooth(0, 0.7, pop));
       s.rotation.order = 'YXZ';
       s.rotation.y = Math.PI - q * (Math.PI / 2 - 0.06 + m * 0.05) + tr * smooth(0.6, 1, q);
       s.rotation.x = Math.sin(q * Math.PI) * -0.3;
@@ -520,5 +558,5 @@ export function start(canvas, { getProgress, reduced }) {
     document.addEventListener('visibilitychange', () => sync(inView && !document.hidden));
     requestAnimationFrame(loop);
   }
-  return { ready, shot(a, b) { camera.clearViewOffset(); camera.position.set(...a); camera.lookAt(V(...b)); camera.updateMatrixWorld(); composer.render(); }, frame, stop() { on = false; }, set(v) { p = v; } };
+  return { ready, setDish, relayout() { if (W) applySize(); if (reduced) frame(0); }, shot(a, b) { camera.clearViewOffset(); camera.position.set(...a); camera.lookAt(V(...b)); camera.updateMatrixWorld(); composer.render(); }, frame, stop() { on = false; }, set(v) { p = v; } };
 }
