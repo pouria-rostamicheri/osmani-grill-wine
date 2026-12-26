@@ -5,6 +5,8 @@ import { EffectComposer } from 'three/examples/jsm/postprocessing/EffectComposer
 import { RenderPass } from 'three/examples/jsm/postprocessing/RenderPass.js';
 import { UnrealBloomPass } from 'three/examples/jsm/postprocessing/UnrealBloomPass.js';
 import { OutputPass } from 'three/examples/jsm/postprocessing/OutputPass.js';
+import { detail } from './detail.js';
+import { loadChef } from './chef.js';
 
 // Three stations on one tiled floor: grill (x=0), plate (x=11), döner (x=22).
 // Scroll moves the camera between them; two skewers travel from grill to plate.
@@ -140,7 +142,7 @@ export function start(canvas, { getProgress, reduced }) {
 
   /* ---------- lights ---------- */
   const key = new THREE.SpotLight('#ffd9ab', 190, 26, 0.5, 0.7, 2);
-  key.castShadow = true; key.shadow.mapSize.set(1024, 1024); key.shadow.bias = -0.0006; key.shadow.normalBias = 0.02;
+  key.castShadow = true; key.shadow.mapSize.set(2048, 2048); key.shadow.radius = 5; key.shadow.bias = -0.0006; key.shadow.normalBias = 0.02;
   scene.add(key, key.target);
   const rim = new THREE.PointLight('#5fc4dc', 40, 16, 2); scene.add(rim);
   const fireLight = new THREE.PointLight('#ff6418', 7, 9, 1.6); fireLight.position.set(0.3, -0.45, 0.1); scene.add(fireLight);
@@ -150,49 +152,50 @@ export function start(canvas, { getProgress, reduced }) {
   /* ---------- materials ---------- */
   const steel = new THREE.MeshStandardMaterial({ color: '#c9ccd0', metalness: 1, roughness: 0.28 });
   const iron = new THREE.MeshStandardMaterial({ color: '#23262b', metalness: 0.75, roughness: 0.5, bumpMap: grain, bumpScale: 0.6 });
-  const food = (o = {}) => new THREE.MeshPhysicalMaterial({
-    vertexColors: true, roughness: 0.52, clearcoat: 0.45, clearcoatRoughness: 0.38, bumpMap: grain, bumpScale: 2.2, ...o,
-  });
+  const food = (kind, o = {}) => detail(new THREE.MeshPhysicalMaterial({ vertexColors: true, clearcoat: 0.3, clearcoatRoughness: 0.3, ...o }), kind);
 
   /* ---------- skewers ---------- */
-  const meatMat = food();
+  const meatMat = food('mince');
   function koobideh() {
     const off = rnd() * 50, L = 2.0;
     const g = new THREE.CylinderGeometry(0.17, 0.17, L, 36, 170, false);
     g.rotateX(Math.PI / 2);
     paint(g, (v) => {
       const t = v.z / (L / 2), end = Math.sqrt(Math.max(0, 1 - Math.pow(Math.abs(t), 9)));
-      const ridge = Math.sin(v.z * 21 + noise.noise(v.z * 2, off) * 1.4);
-      const n = noise.noise3d(v.x * 5 + off, v.y * 5, v.z * 4), f = noise.noise3d(v.x * 17, v.y * 17 + off, v.z * 17);
-      const k = (0.35 + 0.65 * end) * (1 + 0.1 * ridge + 0.07 * n + 0.035 * f);
-      const up = v.y / 0.17;
-      v.x *= k * 1.32; v.y *= k * 0.82;
-      const c = C('#5a2411').lerp(C('#7d3a1a'), clamp(0.4 + n * 0.5, 0, 1));
-      c.lerp(C('#170805'), clamp(0.8 * smooth(0.15, 0.95, ridge * 0.6 + f * 0.5 + Math.abs(up) * 0.3), 0, 0.85));
-      return c;
+      const wob = noise.noise(v.z * 1.6, off);
+      const ph = v.z * 17 + wob * 2.4, ridge = Math.pow(0.5 + 0.5 * Math.sin(ph), 0.7) * 2 - 1;
+      const n = noise.noise3d(v.x * 4 + off, v.y * 4, v.z * 2.6), f = noise.noise3d(v.x * 13, v.y * 13 + off, v.z * 13);
+      const k = (0.3 + 0.7 * end) * (1 + (0.075 + 0.04 * noise.noise(v.z * 3, off + 9)) * ridge + 0.1 * n + 0.035 * f + 0.05 * wob);
+      const side = Math.atan2(v.y, v.x);
+      v.x *= k * 1.36; v.y *= k * 0.8; v.y += 0.02 * noise.noise(v.z * 1.3, off + 30);
+      const c = C('#8a4a2a').lerp(C('#a86338'), clamp(0.45 + n * 0.6, 0, 1));
+      c.multiplyScalar(0.62 + 0.38 * smooth(-0.9, 0.2, ridge));
+      return c.lerp(C('#1c0b06'), clamp(smooth(0.1, 1, ridge * 0.55 + f * 0.35 + noise.noise(v.z * 5, side * 1.5 + off) * 0.6) * 0.72, 0, 0.8));
     });
     const m = new THREE.Mesh(g, meatMat); m.castShadow = m.receiveShadow = true; return m;
   }
-  const chickenMat = food({ roughness: 0.42, bumpScale: 0.9 });
+  const chickenMat = food('chicken', { clearcoat: 0.35 });
   function chunk(size) {
-    const off = rnd() * 80, g = new THREE.IcosahedronGeometry(1, 9);
+    const off = rnd() * 80, g = new THREE.IcosahedronGeometry(1, 14), sx = 0.88 + rnd() * 0.3, sy = 0.82 + rnd() * 0.3, sk = (rnd() - 0.5) * 0.5;
     paint(g, (v) => {
-      const q = Math.pow(Math.pow(Math.abs(v.x), 4) + Math.pow(Math.abs(v.y), 4) + Math.pow(Math.abs(v.z), 4), -0.25);
-      const n = noise.noise3d(v.x * 1.3 + off, v.y * 1.3, v.z * 1.3), f = noise.noise3d(v.x * 5, v.y * 5 + off, v.z * 5);
-      v.multiplyScalar(size * (q * 0.72 + 0.24) * (1 + n * 0.16 + f * 0.025));
-      const c = C('#b85f08').lerp(C('#dd8f16'), clamp(0.5 + n * 0.7, 0, 1));
-      return c.lerp(C('#3a1607'), clamp(smooth(0.1, 0.62, f * 0.55 + n * 0.55 + 0.1), 0, 0.92));
+      const e = 5.5, q = Math.pow(Math.pow(Math.abs(v.x), e) + Math.pow(Math.abs(v.y), e) + Math.pow(Math.abs(v.z), e), -1 / e);
+      const n = noise.noise3d(v.x * 1.1 + off, v.y * 1.1, v.z * 1.1), m = noise.noise3d(v.x * 2.4 + off, v.y * 2.4, v.z * 2.4 + 5);
+      const corner = smooth(1.12, 1.5, q);
+      v.multiplyScalar(size * (q * 0.8 + 0.14) * (1 + n * 0.16 + m * 0.06));
+      v.x = v.x * sx + v.z * sk * 0.35; v.y *= sy;
+      const c = C('#c96f14').lerp(C('#e2951f'), clamp(0.5 + n * 0.8, 0, 1));
+      return c.lerp(C('#4a1d08'), clamp(corner * 0.75 + smooth(0.25, 0.7, m) * 0.5, 0, 0.88));
     });
     const m = new THREE.Mesh(g, chickenMat); m.castShadow = m.receiveShadow = true; return m;
   }
-  const tomatoMat = food({ roughness: 0.28, clearcoat: 0.9, bumpScale: 0.5 });
+  const tomatoMat = food('tomato', { clearcoat: 0.55, clearcoatRoughness: 0.16 });
   function tomato(size) {
-    const off = rnd() * 80, g = new THREE.SphereGeometry(1, 40, 30);
+    const off = rnd() * 80, g = new THREE.SphereGeometry(1, 56, 40);
     paint(g, (v) => {
-      const n = noise.noise3d(v.x * 2 + off, v.y * 2, v.z * 2);
-      const lobes = 1 + 0.035 * Math.cos(Math.atan2(v.z, v.x) * 5);
-      const c = C('#d0260e').lerp(C('#f05a1c'), clamp(n * 0.6 + 0.2, 0, 1)).lerp(C('#1f0806'), smooth(0.38, 0.62, n) * 0.92);
-      v.multiplyScalar(size * lobes * (1 - 0.03 * smooth(0.3, 0.6, n))); v.y *= 0.84;
+      const n = noise.noise3d(v.x * 1.6 + off, v.y * 1.6, v.z * 1.6), an = Math.atan2(v.z, v.x);
+      const pole = smooth(0.72, 1, v.y), lobes = 1 + (0.03 + 0.05 * pole) * Math.cos(an * 5 + off) + 0.03 * n;
+      const c = C('#a81a0c').lerp(C('#cf3a16'), clamp(n * 0.7 + 0.35, 0, 1)).lerp(C('#c46a22'), pole * 0.45);
+      v.multiplyScalar(size * lobes); v.y = v.y * 0.82 - size * 0.16 * pole * pole;
       return c;
     });
     const m = new THREE.Mesh(g, tomatoMat); m.castShadow = m.receiveShadow = true; return m;
@@ -206,7 +209,7 @@ export function start(canvas, { getProgress, reduced }) {
     const grip = new THREE.Mesh(new THREE.TorusGeometry(0.13, 0.022, 10, 24), copper);
     grip.position.z = 2.42; grip.rotation.x = Math.PI / 2; s.add(grip);
     if (kind === 'k') s.add(koobideh());
-    if (kind === 'c') for (let i = 0; i < 6; i++) { const m = chunk(0.225); m.position.z = -0.95 + i * 0.385; m.rotation.set(rnd() * 0.5, 0, rnd() * 6); s.add(m); }
+    if (kind === 'c') for (let i = 0; i < 6; i++) { const m = chunk(0.222); m.position.set((rnd() - 0.5) * 0.05, (rnd() - 0.5) * 0.05, -0.95 + i * 0.385); m.rotation.set((rnd() - 0.5) * 0.3, (rnd() - 0.5) * 0.4, rnd() * 6); s.add(m); }
     if (kind === 't') for (let i = 0; i < 4; i++) { const m = tomato(0.27); m.position.z = -0.78 + i * 0.54; m.rotation.x = Math.PI / 2; s.add(m); }
     return s;
   }
@@ -224,21 +227,23 @@ export function start(canvas, { getProgress, reduced }) {
 
   const coalMat = new THREE.ShaderMaterial({
     uniforms: { t: time },
-    vertexShader: `varying vec3 w;varying vec3 n;varying float r;
-      void main(){vec4 q=instanceMatrix*vec4(position,1.);w=(modelMatrix*q).xyz;n=normalize(mat3(modelMatrix)*mat3(instanceMatrix)*normal);
+    vertexShader: `varying vec3 w;varying vec3 n;varying vec3 o;varying float r;
+      void main(){o=position*10.+instanceMatrix[3].xyz*9.;vec4 q=instanceMatrix*vec4(position,1.);w=(modelMatrix*q).xyz;n=normalize(mat3(modelMatrix)*mat3(instanceMatrix)*normal);
       r=fract(instanceMatrix[3].x*7.13+instanceMatrix[3].z*3.7);gl_Position=projectionMatrix*viewMatrix*vec4(w,1.);}`,
-    fragmentShader: `uniform float t;varying vec3 w;varying vec3 n;varying float r;
-      float h(vec3 p){return sin(p.x*9.+sin(p.z*7.))*sin(p.z*11.+p.y*8.)*.5+.5;}
-      void main(){float g=h(w+vec3(0.,t*.05,0.))*.6+r*.6;g*=.8+.25*sin(t*(1.+r*2.)+r*30.);
-      float top=smoothstep(-.1,.9,n.y);
-      vec3 ash=mix(vec3(.012,.01,.011),vec3(.11,.09,.085),top*r);
-      vec3 hot=mix(vec3(.5,.02,.002),vec3(1.7,.2,.012),smoothstep(.5,1.15,g));
-      gl_FragColor=vec4(mix(ash,hot,smoothstep(.38,.95,g*(1.12-top*.42))),1.);
-      #include <tonemapping_fragment>
-      #include <colorspace_fragment>
-      }`,
+    fragmentShader: `uniform float t;varying vec3 w;varying vec3 n;varying vec3 o;varying float r;
+      float h(vec3 p){p=fract(p*.3183099+.1);p*=17.;return fract(p.x*p.y*p.z*(p.x+p.y+p.z));}
+      float v(vec3 x){vec3 i=floor(x),f=fract(x);f=f*f*(3.-2.*f);return mix(mix(mix(h(i),h(i+vec3(1,0,0)),f.x),mix(h(i+vec3(0,1,0)),h(i+vec3(1,1,0)),f.x),f.y),mix(mix(h(i+vec3(0,0,1)),h(i+vec3(1,0,1)),f.x),mix(h(i+vec3(0,1,1)),h(i+vec3(1,1,1)),f.x),f.y),f.z);}
+      void main(){float a=v(o*1.1)*.6+v(o*2.7)*.4,c=v(o*7.),k=abs(v(o*1.9+4.)-.5)*2.;
+      float breathe=.78+.22*sin(t*(.7+r)+r*30.+a*5.)+.12*sin(t*2.3+r*50.);
+      float up=smoothstep(-.35,.85,n.y+(a-.5)*.9);
+      float heat=(1.-up*.82)*breathe*(.55+r*.65);heat+=smoothstep(.16,.0,k)*.55*breathe;
+      vec3 ash=mix(vec3(.016,.013,.013),vec3(.3,.27,.25),smoothstep(.45,.8,a*.7+up*.35)*(.55+.6*c));
+      vec3 hot=mix(vec3(.32,.012,.002),vec3(1.9,.3,.02),smoothstep(.3,1.05,heat));
+      gl_FragColor=vec4(mix(ash*(.35+.65*up),hot,smoothstep(.22,.62,heat)),1.);}`,
   });
-  const coals = new THREE.InstancedMesh(new THREE.IcosahedronGeometry(0.19, 0), coalMat, 420);
+  const coalGeo = new THREE.IcosahedronGeometry(0.19, 3);
+  paint(coalGeo, (v) => { const k = 1 + 0.32 * noise.noise3d(v.x * 7, v.y * 7, v.z * 7) + 0.1 * noise.noise3d(v.x * 22, v.y * 22, v.z * 22); v.multiplyScalar(k); v.x *= 1.25; return C('#000'); });
+  const coals = new THREE.InstancedMesh(coalGeo, coalMat, 420);
   const M = new THREE.Matrix4(), Q = new THREE.Quaternion(), E = new THREE.Euler();
   for (let i = 0; i < 420; i++) {
     const s = 0.55 + rnd() * 0.75; Q.setFromEuler(E.set(rnd() * 6, rnd() * 6, rnd() * 6));
@@ -270,11 +275,19 @@ export function start(canvas, { getProgress, reduced }) {
     grill.add(m); flames.push(m);
   }
 
-  const layout = ['c', 'k', 't', 'k', 'k', 'c', 'k'];
+  const layout = ['c', 'k', 't', 'k', 'c', 'k', 'k'];
   const skewers = layout.map((k, i) => {
     const s = skewer(k); s.position.set((i - 3) * 0.78, 0.06, 0); s.userData.home = s.position.clone(); scene.add(s); return s;
   });
-  const movers = [skewers[3], skewers[4]];
+  const movers = [skewers[3], skewers[5]];
+
+  // the grill master
+  let chef = null;
+  const ready = loadChef(new URL('./chef.bin?v=2', import.meta.url), { reduced }).then((c) => {
+    chef = c; c.root.position.set(-0.05, -1.35, -2.72); scene.add(c.root); if (reduced) frame(0);
+  }).catch((e) => console.warn(e));
+  const face = new THREE.SpotLight('#ffe2c2', 0, 14, 0.36, 0.8, 1.6); face.position.set(2.4, 3.6, 2.4); face.target.position.set(0, 1.5, -2.6); scene.add(face, face.target);
+  const edgeL = new THREE.PointLight('#ff8a3c', 0, 7, 1.6); edgeL.position.set(-2.3, 2.4, -4.2); scene.add(edgeL);
 
   // embers
   const N = 190, eg = new THREE.BufferGeometry(), ep = new Float32Array(N * 3), er = new Float32Array(N);
@@ -312,15 +325,19 @@ export function start(canvas, { getProgress, reduced }) {
   const mound = new THREE.Group(); mound.position.set(-0.05, 0.02, -0.72); plate.add(mound);
   const under = new THREE.Mesh(new THREE.SphereGeometry(1, 48, 24, 0, 7, 0, Math.PI / 2), new THREE.MeshStandardMaterial({ color: '#e9dcb8', roughness: 0.9 }));
   under.scale.set(1.36, 0.5, 0.82); under.receiveShadow = true; mound.add(under);
-  const RN = 5200, rice = new THREE.InstancedMesh(new THREE.CapsuleGeometry(0.017, 0.075, 3, 6), new THREE.MeshPhysicalMaterial({ roughness: 0.5, clearcoat: 0.3 }), RN);
+  const grainGeo = new THREE.CapsuleGeometry(0.0115, 0.092, 3, 6);
+  { const q = grainGeo.attributes.position; for (let i = 0; i < q.count; i++) { const y = q.getY(i) / 0.058, w = 1 - 0.35 * y * y; q.setXYZ(i, q.getX(i) * w + y * y * 0.007, q.getY(i), q.getZ(i) * w); } grainGeo.computeVertexNormals(); }
+  const RN = 9500, rice = new THREE.InstancedMesh(grainGeo, new THREE.MeshPhysicalMaterial({ roughness: 0.42, clearcoat: 0.25, clearcoatRoughness: 0.4, sheen: 0.5, sheenColor: C('#fff2d8'), emissive: C('#3a2f1c'), emissiveIntensity: 0.25 }), RN);
   for (let i = 0; i < RN; i++) {
     const a = rnd() * Math.PI * 2, u = Math.sqrt(rnd()), h = Math.sqrt(1 - u * u);
-    const bump = 1 + noise.noise(Math.cos(a) * u * 3, Math.sin(a) * u * 3) * 0.05;
-    Q.setFromEuler(E.set(Math.PI / 2 + (rnd() - 0.5) * 1.1, 0, rnd() * 6.3));
-    M.compose(V(Math.cos(a) * u * 1.4 * bump, h * 0.53 * bump + rnd() * 0.02, Math.sin(a) * u * 0.86 * bump), Q, V(1, 1, 1));
+    const X = Math.cos(a) * u, Z = Math.sin(a) * u, bump = 1 + noise.noise(X * 3, Z * 3) * 0.07 + noise.noise(X * 9, Z * 9) * 0.025;
+    const stray = rnd() < 0.02 ? 1 + rnd() * 0.12 : 1;
+    Q.setFromEuler(E.set(Math.PI / 2 + (rnd() - 0.5) * 1.5, (rnd() - 0.5) * 0.6, rnd() * 6.3));
+    const sc = 0.85 + rnd() * 0.35;
+    M.compose(V(X * 1.4 * bump * stray, h * 0.53 * bump + rnd() * 0.03 + 0.01, Z * 0.86 * bump * stray), Q, V(sc, sc, sc));
     rice.setMatrixAt(i, M);
-    const saf = u + noise.noise(Math.cos(a) * u * 4, Math.sin(a) * u * 4 + 9) * 0.2 < 0.55;
-    rice.setColorAt(i, saf ? C('#e07a00').lerp(C('#f6a40c'), rnd()) : C('#d9cba8').lerp(C('#efe6cf'), rnd()));
+    const e = 0.52 - (u + noise.noise(X * 3.4, Z * 3.4 + 9) * 0.24), saf = clamp(e * 5 + (rnd() - 0.45) * 0.9, 0, 1);
+    rice.setColorAt(i, C('#e4d9bd').lerp(C('#fbf5e6'), rnd()).lerp(C('#f0a200').lerp(C('#d87600'), rnd() * 0.8), saf));
   }
   rice.castShadow = rice.receiveShadow = true; mound.add(rice);
 
@@ -338,17 +355,27 @@ export function start(canvas, { getProgress, reduced }) {
     w.scale.set(1.25, 1, 1); w.rotation.set(-0.85, r, 0); w.position.set(x, 0.2, z);
     w.traverse((o) => { o.castShadow = true; }); plate.add(w);
   }
-  const leaf = new THREE.PlaneGeometry(0.17, 0.26, 4, 6);
-  paint(leaf, (v) => { const t = (v.y + 0.13) / 0.26; v.x *= Math.sin(Math.PI * clamp(t, 0.04, 0.97)); v.z = Math.sin(t * 3) * 0.05 + Math.abs(v.x) * 0.5; return C('#2f7d2a').lerp(C('#6fb23a'), t); });
-  const herbs = new THREE.InstancedMesh(leaf, new THREE.MeshPhysicalMaterial({ vertexColors: true, side: THREE.DoubleSide, roughness: 0.5, clearcoat: 0.3 }), 110);
-  for (let i = 0; i < 110; i++) {
-    const a = 0.35 + rnd() * 1.1 - 1.75, r = 1.55 + rnd() * 0.55;
-    Q.setFromEuler(E.set(-1.2 + rnd() * 1.4, rnd() * 6, rnd() * 2)); const s = 0.8 + rnd() * 0.8;
-    M.compose(V(Math.cos(a) * r, 0.06 + rnd() * 0.28, Math.sin(a) * r), Q, V(s, s, s)); herbs.setMatrixAt(i, M);
+  const green = food('leaf', { side: THREE.DoubleSide, clearcoat: 0.25 });
+  for (let i = 0; i < 8; i++) {
+    const off = rnd() * 50, g = new THREE.PlaneGeometry(1, 1, 34, 34);
+    paint(g, (v) => {
+      const t = v.y + 0.5, w = 0.18 + 0.82 * Math.pow(Math.sin(Math.PI * clamp(0.1 + t * 0.78, 0, 1)), 0.7), e = Math.abs(v.x) * 2, x = v.x;
+      const edge = Math.max(smooth(0.45, 1, e), smooth(0.72, 1, t)), rib = Math.exp(-Math.pow(x / 0.035, 2)) * (1 - t * 0.8);
+      const ruf = edge * 0.11 * (Math.sin(t * 24 + off + x * 6) * 0.6 + noise.noise(x * 9 + off, t * 9) * 0.9) + 0.02 * noise.noise(x * 14, t * 14 + off);
+      v.x = x * w * 0.8; v.y = t * 0.85; v.z = 0.32 * t * t + e * e * 0.12 + ruf;
+      return C('#8fb04a').lerp(C('#3c7a22'), edge * 0.75 + 0.15 * noise.noise(x * 5, t * 5 + off)).lerp(C('#dbe6b4'), clamp(rib + (1 - smooth(0, 0.28, t)) * 0.7, 0, 1));
+    });
+    const m = new THREE.Mesh(g, green), a = -1.25 + i * 0.14 + (rnd() - 0.5) * 0.1, r = 1.42 + (i % 2) * 0.22;
+    m.position.set(Math.cos(a) * r, 0.05 + (i % 3) * 0.05, Math.sin(a) * r); m.rotation.set(-1.15 + rnd() * 0.35, 0, 0);
+    const h = new THREE.Group(); h.position.copy(m.position); m.position.set(0, 0, 0); h.rotation.y = Math.PI + a * -1 - Math.PI / 2 + (rnd() - 0.5) * 0.7; h.scale.setScalar(0.8 + rnd() * 0.25); h.add(m);
+    m.castShadow = m.receiveShadow = true; plate.add(h);
   }
-  herbs.castShadow = herbs.receiveShadow = true; plate.add(herbs);
-  const onion = new THREE.MeshPhysicalMaterial({ color: '#7d2a58', roughness: 0.25, clearcoat: 0.8 });
-  for (let i = 0; i < 9; i++) { const o = new THREE.Mesh(new THREE.TorusGeometry(0.1 + rnd() * 0.09, 0.02, 8, 32), onion); o.position.set(1.0 + rnd() * 0.55, 0.06 + rnd() * 0.08, 1.15 + rnd() * 0.4); o.rotation.set(Math.PI / 2 + (rnd() - 0.5) * 0.6, (rnd() - 0.5) * 0.5, 0); o.castShadow = true; plate.add(o); }
+  const onionRing = (r) => {
+    const g = new THREE.LatheGeometry([[r, -0.022], [r + 0.02, -0.02], [r + 0.026, 0], [r + 0.02, 0.02], [r, 0.022], [r - 0.004, 0], [r, -0.022]].map((q) => new THREE.Vector2(...q)), 40);
+    return paint(g, (v) => { const R = Math.hypot(v.x, v.z), a = Math.atan2(v.z, v.x); const c = C('#f3e3ea').lerp(C('#8c2559'), smooth(r + 0.012, r + 0.024, R)); v.x *= 1 + 0.12 * Math.cos(a * 2 + r * 60); v.y += 0.014 * Math.sin(a * 3 + r * 90); return c; });
+  };
+  const onion = new THREE.MeshPhysicalMaterial({ color: '#d9b7c8', roughness: 0.3, clearcoat: 0.6, side: THREE.DoubleSide, vertexColors: true });
+  for (let i = 0; i < 9; i++) { const o = new THREE.Mesh(onionRing(0.1 + rnd() * 0.1), onion); o.position.set(1.0 + rnd() * 0.55, 0.06 + rnd() * 0.08, 1.15 + rnd() * 0.4); o.rotation.set(Math.PI / 2 + (rnd() - 0.5) * 0.6, (rnd() - 0.5) * 0.5, 0); o.castShadow = true; plate.add(o); }
 
   const steam = [];
   for (let i = 0; i < 3; i++) {
@@ -367,7 +394,7 @@ export function start(canvas, { getProgress, reduced }) {
   const doner = new THREE.Group(); doner.position.set(22, 0, 0); scene.add(doner);
   const spin = new THREE.Group(); doner.add(spin);
   const H = 3.1;
-  const cone = new THREE.CylinderGeometry(1, 1, H, 120, 300, false);
+  const cone = new THREE.CylinderGeometry(1, 1, H, 150, 340, false);
   paint(cone, (v) => {
     const cap = Math.hypot(v.x, v.z) < 0.98, t = (v.y + H / 2) / H, a = Math.atan2(v.z, v.x);
     const prof = 0.46 + 0.6 * Math.pow(t, 0.8) - 0.32 * smooth(0.86, 1, t) + 0.05 * Math.sin(t * 9);
@@ -376,11 +403,11 @@ export function start(canvas, { getProgress, reduced }) {
     const n = noise.noise3d(Math.cos(a) * 4, v.y * 5, Math.sin(a) * 4), f = noise.noise3d(Math.cos(a) * 14, v.y * 20, Math.sin(a) * 14);
     const r = prof * (1 + 0.045 * wob + 0.018 * lay + 0.026 * n + 0.016 * f);
     v.x *= r; v.z *= r; if (!cap) v.y += 0.02 * n;
-    const c = C('#6b2f12').lerp(C('#94501f'), clamp(0.45 + n * 0.6, 0, 1));
+    const c = C('#8f4b24').lerp(C('#b8703a'), clamp(0.45 + n * 0.6, 0, 1));
     c.lerp(C('#c98a55'), smooth(0.7, 1, -lay) * 0.3);
-    return c.lerp(C('#331208'), clamp(smooth(0.1, 0.9, f * 0.6 + lay * 0.4 + wob * 0.3), 0, 0.8));
+    return c.lerp(C('#331208'), clamp(smooth(0.2, 1, f * 0.6 + lay * 0.3 + wob * 0.4), 0, 0.6));
   });
-  const meat = new THREE.Mesh(cone, food({ clearcoat: 0.55, bumpScale: 1.4 })); meat.position.y = 0.85; meat.castShadow = meat.receiveShadow = true; spin.add(meat);
+  const meat = new THREE.Mesh(cone, food('doner', { clearcoat: 0 })); meat.position.y = 0.85; meat.castShadow = meat.receiveShadow = true; spin.add(meat);
   const spit = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.05, 4.7, 16), steel); spit.position.y = 1.1; spin.add(spit);
   const t2 = tomato(0.3); t2.position.y = 2.66; spin.add(t2);
   const drip = lathe([[0, 0], [1.25, 0], [1.42, 0.14], [1.46, 0.13], [1.3, -0.04], [0, -0.05]], new THREE.MeshStandardMaterial({ color: '#8d9094', metalness: 1, roughness: 0.34 }), 72); drip.position.y = -0.98; drip.receiveShadow = true; doner.add(drip);
@@ -417,8 +444,8 @@ export function start(canvas, { getProgress, reduced }) {
 
   /* ---------- camera path ---------- */
   const shots = () => (W / Hh < 0.9
-    ? [[V(2.5, 3.5, 5.9), V(0, 0.05, 0)], [V(11.4, 4.6, 7.0), V(11, -0.45, 0)], [V(22.9, 1.9, 8.8), V(22, 0.85, 0)]]
-    : [[V(3.3, 2.7, 5.4), V(0, 0.02, 0)], [V(11.9, 3.3, 5.7), V(11, -0.4, 0.05)], [V(23.6, 1.6, 8.0), V(22, 0.8, 0)]]);
+    ? [[V(1.4, 3.0, 9.3), V(0.02, 0.86, -0.9)], [V(11.4, 4.6, 7.0), V(11, -0.45, 0)], [V(22.9, 1.9, 8.8), V(22, 0.85, 0)]]
+    : [[V(2.5, 2.35, 6.9), V(0.05, 0.72, -0.9)], [V(11.9, 3.3, 5.7), V(11, -0.4, 0.05)], [V(23.6, 1.6, 8.0), V(22, 0.8, 0)]]);
   const pos = V(0, 0, 0), tgt = V(0, 0, 0);
   let p = 0, spinY = 0, vel = 0, drag = false, lastX = 0;
   canvas.addEventListener('pointerdown', (e) => { drag = true; lastX = e.clientX; });
@@ -450,18 +477,21 @@ export function start(canvas, { getProgress, reduced }) {
     rim.position.set(tgt.x - 3.6, 2.6, -2.6);
 
     const fl = 1 + 0.16 * Math.sin(t * 11) + 0.1 * Math.sin(t * 23.7) + 0.08 * Math.sin(t * 5.1);
+    const near = 1 - smooth(0.2, 0.9, p);
+    face.intensity = 17 * near; edgeL.intensity = 16 * near;
+    if (chef) { chef.root.visible = p < 0.98; if (chef.root.visible) chef.update(t, camera); }
     fireLight.intensity = 7 * fl; fireFront.intensity = 5 * fl; key.intensity = 85 + 45 * a - 20 * b; heat.intensity = 34 + 3 * Math.sin(t * 7);
 
     skewers.forEach((s, i) => {
       const home = s.userData.home, turn = spinY * 0.9 + p * 2.2 + i * 0.7;
       const m = movers.indexOf(s);
-      if (m < 0) { s.position.copy(home); s.rotation.set(0, 0, turn); return; }
+      if (m < 0) { s.position.copy(home); s.rotation.set(0, Math.PI, turn); return; }
       const q = smooth(0.1 + m * 0.07, 0.82 + m * 0.07, p);
       const tr = spinY * 0.35, cx = 0.02, cz = 0.32 + m * 0.5;
       const end = V(11 + cx * Math.cos(tr) + cz * Math.sin(tr), -0.5, -cx * Math.sin(tr) + cz * Math.cos(tr));
       s.position.lerpVectors(home, end, q); s.position.y += Math.sin(q * Math.PI) * 0.95;
       s.rotation.order = 'YXZ';
-      s.rotation.y = q * (Math.PI / 2 + 0.06 - m * 0.05) + tr * smooth(0.6, 1, q);
+      s.rotation.y = Math.PI - q * (Math.PI / 2 - 0.06 + m * 0.05) + tr * smooth(0.6, 1, q);
       s.rotation.x = Math.sin(q * Math.PI) * -0.3;
       s.rotation.z = turn * (1 - q) + q * Math.PI * 2;
     });
@@ -490,5 +520,5 @@ export function start(canvas, { getProgress, reduced }) {
     document.addEventListener('visibilitychange', () => sync(inView && !document.hidden));
     requestAnimationFrame(loop);
   }
-  return { frame, stop() { on = false; }, set(v) { p = v; } };
+  return { ready, shot(a, b) { camera.clearViewOffset(); camera.position.set(...a); camera.lookAt(V(...b)); camera.updateMatrixWorld(); composer.render(); }, frame, stop() { on = false; }, set(v) { p = v; } };
 }
