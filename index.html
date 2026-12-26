@@ -11,7 +11,7 @@
 <link rel="icon" href="assets/icon.png">
 <link rel="apple-touch-icon" href="assets/icon.png">
 <link rel="preload" href="assets/reem-kufi-latin-600-normal.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="styles.css">
+<link rel="stylesheet" href="styles.css?v=2">
 </head>
 <body>
 <a class="skip" href="#meny">Hopp til menyen</a>
@@ -114,7 +114,7 @@
   const canvas = document.getElementById('scene'), story = document.querySelector('.story');
   const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
   const progress = () => { const r = story.getBoundingClientRect(); return Math.max(0, Math.min(2, (-r.top / (r.height - innerHeight)) * 2)); };
-  try { const { start } = await import('./assets/scene.js'); window.__scene = start(canvas, { getProgress: progress, reduced }); document.body.classList.add('has3d'); }
+  try { const { start } = await import('./assets/scene.js?v=2'); window.__scene = start(canvas, { getProgress: progress, reduced }); document.body.classList.add('has3d'); }
   catch (e) { console.warn('3D er ikke tilgjengelig', e); document.body.classList.add('no3d'); }
 </script>
 </body>
