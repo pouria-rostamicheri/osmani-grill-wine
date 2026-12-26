@@ -1,38 +1,61 @@
 import * as THREE from 'three';
-import { detail } from './detail.js';
+import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
 
-// Loads the sculpted figure (tools/sculpt.py) and rigs head, arms, fan and eyes.
-export async function loadChef(url, { reduced }) {
-  const res = await fetch(url); if (!res.ok) throw new Error('chef ' + res.status);
-  const buf = await res.arrayBuffer(), n = new DataView(buf).getUint32(0, true);
-  const meta = JSON.parse(new TextDecoder().decode(new Uint8Array(buf, 4, n))), base = 4 + n;
-  const lin = new Float32Array(256); for (let i = 0; i < 256; i++) lin[i] = THREE.Color.NAMES && new THREE.Color().setRGB(i / 255, 0, 0, THREE.SRGBColorSpace).r;
-  const mats = {
-    skin: detail(new THREE.MeshPhysicalMaterial({ vertexColors: true, sheen: 0.1, sheenColor: new THREE.Color('#ff8a5c'), sheenRoughness: 0.6 }), 'skin'),
-    cloth: detail(new THREE.MeshStandardMaterial({ vertexColors: true }), 'cloth'),
-  };
-  const root = new THREE.Group(), part = {};
-  for (const m of meta) {
-    const g = new THREE.BufferGeometry(), q = new Int16Array(buf, base + m.p, m.n * 3), c = new Uint8Array(buf, base + m.c, m.n * 3);
-    const pos = new Float32Array(q.length), col = new Float32Array(c.length);
-    for (let i = 0; i < q.length; i++) { pos[i] = q[i] * m.scale; col[i] = lin[c[i]]; }
-    g.setAttribute('position', new THREE.BufferAttribute(pos, 3)); g.setAttribute('color', new THREE.BufferAttribute(col, 3));
-    g.setIndex(new THREE.BufferAttribute(m.big ? new Uint32Array(buf, base + m.i, m.m) : new Uint16Array(buf, base + m.i, m.m), 1)); g.computeVertexNormals();
-    const mesh = new THREE.Mesh(g, mats[m.mat]); mesh.castShadow = mesh.receiveShadow = true;
-    const piv = new THREE.Group(); piv.position.fromArray(m.pivot); piv.add(mesh); root.add(piv); part[m.name] = piv;
-    const owner = part[m.name.replace('_s', '')]; if (owner !== piv) { root.remove(piv); piv.position.set(0, 0, 0); owner.add(piv); }
+// The grill master as a glossy toy figure built from rounded blocks (own design).
+export async function loadChef({ reduced }) {
+  const plastic = (color, o = {}) => new THREE.MeshPhysicalMaterial({ color, roughness: 0.34, clearcoat: 0.7, clearcoatRoughness: 0.16, ...o });
+  const M = { skin: plastic('#d9995f'), shirt: plastic('#1b1d23', { roughness: 0.5, clearcoat: 0.35, clearcoatRoughness: 0.35 }), hair: plastic('#1f1512', { roughness: 0.46, clearcoat: 0.45, clearcoatRoughness: 0.3 }), grey: plastic('#6f6a66'), beard: plastic('#2e2320', { roughness: 0.5, clearcoat: 0.35, clearcoatRoughness: 0.35 }), apron: plastic('#8a1531'), seam: plastic('#e2a63a'), trousers: plastic('#22304a'), shoe: plastic('#3a2a22'), blue: plastic('#1d49b8'), dial: plastic('#dfe8ee'), white: plastic('#fbf7ee'), eye: plastic('#1c100b', { roughness: 0.1, clearcoat: 1 }), lip: plastic('#8d3b32') };
+  const V = (x, y, z) => new THREE.Vector3(x, y, z), root = new THREE.Group(), part = {};
+  const mesh = (g, m, x, y, z, to) => { const o = new THREE.Mesh(g, m); o.position.set(x, y, z); o.castShadow = o.receiveShadow = true; to.add(o); return o; };
+  const block = (w, h, d, r, m, x, y, z, to) => mesh(new RoundedBoxGeometry(w, h, d, 6, r), m, x, y, z, to);
+  const pivot = (name, x, y, z) => { const p = new THREE.Group(); p.position.set(x, y, z); root.add(p); part[name] = p; return p; };
+
+  /* legs and body */
+  for (const s of [-1, 1]) { block(0.52, 1.1, 0.56, 0.09, M.trousers, s * 0.29, 0.75, 0, root); block(0.56, 0.3, 0.78, 0.11, M.shoe, s * 0.29, 0.16, 0.09, root); }
+  block(1.18, 0.34, 0.66, 0.1, M.trousers, 0, 1.33, 0, root);
+  block(1.32, 1.3, 0.74, 0.17, M.shirt, 0, 2.03, 0, root);
+  block(1.2, 1.06, 0.1, 0.045, M.apron, 0, 1.14, 0.37, root); block(1.38, 0.17, 0.82, 0.06, M.apron, 0, 1.64, 0, root);
+  block(0.56, 0.32, 0.08, 0.035, M.apron, 0, 1.2, 0.43, root); block(0.56, 0.045, 0.09, 0.02, M.seam, 0, 1.35, 0.435, root);
+  mesh(new THREE.CylinderGeometry(0.235, 0.27, 0.2, 40), M.skin, 0, 2.74, 0, root);
+  mesh(new THREE.TorusGeometry(0.262, 0.05, 14, 48), M.shirt, 0, 2.69, 0, root).rotation.x = Math.PI / 2;
+  // gold boteh on the chest
+  { const p = new THREE.Shape(); p.moveTo(0, -0.15); p.bezierCurveTo(0.17, -0.15, 0.17, 0.06, 0.06, 0.13); p.bezierCurveTo(0, 0.17, 0, 0.23, 0.07, 0.25); p.bezierCurveTo(-0.08, 0.27, -0.17, 0.08, -0.15, -0.03); p.bezierCurveTo(-0.14, -0.11, -0.08, -0.15, 0, -0.15);
+    mesh(new THREE.ExtrudeGeometry(p, { depth: 0.022, bevelEnabled: true, bevelSize: 0.008, bevelThickness: 0.008, bevelSegments: 3, curveSegments: 20 }), M.seam, 0.35, 2.24, 0.365, root).scale.setScalar(0.85); }
+
+  /* head: a soft square block */
+  const H = pivot('head', 0, 2.76, 0); H.scale.setScalar(0.9);
+  block(1.02, 0.98, 0.92, 0.24, M.skin, 0, 0.5, 0.02, H);
+  block(1.07, 0.44, 0.94, 0.2, M.beard, 0, 0.22, 0.045, H);
+  for (const s of [-1, 1]) {
+    block(0.14, 0.27, 0.22, 0.065, M.skin, s * 0.545, 0.5, 0, H);
+    block(0.1, 0.36, 0.3, 0.045, M.grey, s * 0.49, 0.73, 0.06, H); block(0.08, 0.34, 0.15, 0.035, M.beard, s * 0.5, 0.46, 0.17, H);
+    const brow = block(0.27, 0.075, 0.09, 0.034, M.hair, s * 0.225, 0.775, 0.475, H); brow.rotation.z = -s * 0.1;
   }
-  // eyes
+  block(0.15, 0.21, 0.16, 0.068, M.skin, 0, 0.5, 0.51, H);
+  block(0.42, 0.085, 0.09, 0.04, M.beard, 0, 0.385, 0.5, H);
+  { const g = new THREE.Shape(); g.moveTo(-0.17, 0.035); g.quadraticCurveTo(0, 0.0, 0.17, 0.035); g.quadraticCurveTo(0.13, -0.115, 0, -0.115); g.quadraticCurveTo(-0.13, -0.115, -0.17, 0.035);
+    const o = { bevelEnabled: true, bevelSize: 0.012, bevelThickness: 0.012, bevelSegments: 3, curveSegments: 24 };
+    const l = mesh(new THREE.ExtrudeGeometry(g, { depth: 0.02, ...o }), M.lip, 0, 0.285, 0.5, H); l.scale.set(1.14, 1.2, 1); mesh(new THREE.ExtrudeGeometry(g, { depth: 0.03, ...o }), M.white, 0, 0.285, 0.505, H).scale.set(0.95, 0.85, 1); }
+  // hair: brushed-up blocks
+  block(1.05, 0.27, 0.95, 0.12, M.hair, 0, 1.0, -0.01, H); block(1.05, 0.72, 0.22, 0.1, M.hair, 0, 0.72, -0.4, H);
+  [[-0.36, 0.17, -0.12], [-0.12, 0.25, -0.04], [0.13, 0.28, 0.05], [0.37, 0.2, 0.14]].forEach(([x, h, r]) => { const o = block(0.27, h, 0.42, 0.09, M.hair, x, 1.04 + h / 2, 0.22, H); o.rotation.set(-0.24, 0, -r); const q = block(0.27, h * 0.75, 0.4, 0.09, M.hair, x, 1.03 + h * 0.36, -0.17, H); q.rotation.z = -r; });
   const eyes = [];
-  const eg = new THREE.SphereGeometry(0.094, 48, 40); eg.rotateX(Math.PI / 2);
-  { const p = eg.attributes.position, col = new Float32Array(p.count * 3), c = new THREE.Color();
-    for (let i = 0; i < p.count; i++) {
-      const a = Math.acos(THREE.MathUtils.clamp(p.getZ(i) / 0.094, -1, 1));
-      c.set(a < 0.18 ? '#040202' : a < 0.42 ? '#43240f' : a < 0.48 ? '#140b07' : '#cfc5b8'); col.set([c.r, c.g, c.b], i * 3);
-    }
-    eg.setAttribute('color', new THREE.BufferAttribute(col, 3)); }
-  const em = new THREE.MeshPhysicalMaterial({ vertexColors: true, roughness: 0.25, clearcoat: 1, clearcoatRoughness: 0.03 });
-  for (const s of [-1, 1]) { const e = new THREE.Mesh(eg, em); e.position.set(s * 0.135, 0.022, 0.287); part.head.add(e); eyes.push(e); }
+  for (const s of [-1, 1]) { const e = new THREE.Group(); e.position.set(s * 0.225, 0.61, 0.47); H.add(e); eyes.push(e); const b = mesh(new THREE.SphereGeometry(0.082, 32, 24), M.eye, 0, 0, 0, e); b.scale.set(0.86, 1.16, 0.45); const w = mesh(new THREE.SphereGeometry(0.021, 16, 12), new THREE.MeshBasicMaterial({ color: '#ffffff' }), 0.024, 0.04, 0.034, e); w.castShadow = false; }
+
+  /* arms: shoulder, two blocks, a mitten closed round the handle */
+  function arm(name, sh, hand, axis, up, pole, watch) {
+    const A = pivot(name, sh.x, sh.y, sh.z), to = (p) => p.clone().sub(sh), z = axis.clone().normalize(), x = new THREE.Vector3().crossVectors(up, z).normalize(), y = new THREE.Vector3().crossVectors(z, x);
+    const wrist = hand.clone().addScaledVector(y, 0.2), d = wrist.clone().sub(sh), D = d.length(), L1 = 0.8, L2 = 0.8, u = d.clone().normalize(), a = Math.min(D / 2, 0.79);
+    const p = pole.clone().addScaledVector(u, -pole.dot(u)).normalize(), el = sh.clone().addScaledVector(u, D / 2).addScaledVector(p, Math.sqrt(L1 * L1 - a * a));
+    const limb = (from, end, w, m, over) => { const v = end.clone().sub(from), n = v.length(), o = block(w, n + over, w, 0.1, m, 0, 0, 0, A); o.position.copy(to(from.clone().add(end).multiplyScalar(0.5))); o.quaternion.setFromUnitVectors(V(0, 1, 0), v.normalize()); return o; };
+    mesh(new THREE.SphereGeometry(0.25, 36, 28), M.shirt, 0, 0, 0, A);
+    limb(sh, el, 0.3, M.skin, 0.06); limb(sh, sh.clone().lerp(el, 0.62), 0.4, M.shirt, 0.02); mesh(new THREE.SphereGeometry(0.185, 32, 24), M.skin, ...to(el).toArray(), A); limb(el, wrist, 0.3, M.skin, 0.04);
+    const g = new THREE.Group(); g.position.copy(to(hand)); g.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(x, y, z)); A.add(g);
+    block(0.34, 0.32, 0.36, 0.13, M.skin, 0, 0.02, 0, g); block(0.13, 0.2, 0.17, 0.06, M.skin, -0.19, 0.03, 0.11, g);
+    if (watch) { const w = limb(wrist.clone().lerp(el, 0.12), wrist.clone().lerp(el, 0.3), 0.35, M.blue, 0); const f = V(0, 0, 1).applyQuaternion(w.quaternion.clone().invert()); const side = Math.abs(f.z) > Math.abs(f.x) ? V(0, 0, Math.sign(f.z)) : V(Math.sign(f.x), 0, 0); const c = mesh(new THREE.CylinderGeometry(0.115, 0.115, 0.05, 36), M.blue, ...side.clone().multiplyScalar(0.19).toArray(), w); c.quaternion.setFromUnitVectors(V(0, 1, 0), side); mesh(new THREE.CylinderGeometry(0.082, 0.082, 0.055, 36), M.dial, 0, 0.005, 0, c); }
+  }
+  arm('armL', V(0.77, 2.42, 0), V(0.83, 1.42, 0.3), V(0, 0, 1), V(0, 1, -0.35), V(0.6, -0.2, -0.7), false);
+  arm('armR', V(-0.77, 2.42, 0), V(-0.78, 1.98, 0.82), V(0.12, -0.42, 0.9), V(-0.15, 0.9, 0.1), V(-0.8, -0.6, -0.4), true);
 
   // woven fan for the coals, held in the grip of the right hand
   const c = document.createElement('canvas'); c.width = c.height = 256; const g = c.getContext('2d');
@@ -67,8 +90,8 @@ export async function loadChef(url, { reduced }) {
       const g = b ? THREE.MathUtils.smoothstep(Math.sin(time * 0.55), -0.55, -0.1) : 1;
       look.copy(camera.position); root.worldToLocal(look).sub(part.head.position);
       const yaw = THREE.MathUtils.clamp(Math.atan2(look.x, look.z), -0.6, 0.6), pitch = THREE.MathUtils.clamp(-Math.atan2(look.y, Math.hypot(look.x, look.z)), -0.12, 0.12);
-      part.head.rotation.set(0.3 + (pitch * 0.4 - 0.27) * g, yaw * 0.6 * g, -0.03 + b * Math.sin(time * 0.7) * 0.02);
-      for (const e of eyes) e.rotation.set(0.12 * (1 - g) + pitch * 0.6 * g, yaw * 0.4 * g, 0);
+      part.head.rotation.set(0.2 + (pitch * 0.4 - 0.2) * g, yaw * 0.6 * g, -0.03 + b * Math.sin(time * 0.7) * 0.02);
+      for (const e of eyes) e.scale.y = b && time % 4.3 < 0.13 ? 0.12 : 1;
     },
   };
 }

@@ -321,7 +321,7 @@ export function start(canvas, { getProgress, reduced }) {
 
   // the grill master
   let chef = null;
-  const ready = loadChef(new URL('./chef.bin?v=4', import.meta.url), { reduced }).then((c) => {
+  const ready = loadChef({ reduced }).then((c) => {
     chef = c; c.root.position.set(-0.05, -1.35, -2.72); scene.add(c.root); if (reduced) frame(0);
   }).catch((e) => console.warn(e));
   const face = new THREE.SpotLight('#ffe2c2', 0, 14, 0.36, 0.8, 1.6); face.position.set(2.4, 3.6, 2.4); face.target.position.set(0, 1.5, -2.6); scene.add(face, face.target);
