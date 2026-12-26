@@ -117,7 +117,7 @@
 <script type="module">
   const story = document.querySelector('.story'), reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
   const getProgress = () => { const r = story.getBoundingClientRect(); return Math.max(0, Math.min(2, (-r.top / (r.height - innerHeight)) * 2)); };
-  try { const { start } = await import('./assets/scene.js?v=3'); window.__scene = start(document.getElementById('scene'), { getProgress, reduced }); if (window.__dish) window.__scene.setDish(window.__dish); }
+  try { const { start } = await import('./assets/scene.js?v=4'); window.__scene = start(document.getElementById('scene'), { getProgress, reduced }); if (window.__dish) window.__scene.setDish(window.__dish); }
   catch (e) { console.warn('3D er ikke tilgjengelig', e); document.body.classList.add('no3d'); }
 </script>
 </body></html>

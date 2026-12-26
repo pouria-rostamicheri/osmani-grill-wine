@@ -12,7 +12,7 @@
 | `assets/mat`، `assets/mini` | عکس غذاها، بزرگ و کوچک |
 | چهار فایل `...oslo.html` و `...sandvika.html` | مقاله‌ها برای جستجوی گوگل |
 | `src/scene.js` | صحنهٔ سه‌بعدی (Three.js) |
-| `src/chef.js`، `tools/sculpt.py` | شخصیت پای منقل (مدل سه‌بعدی، نه عکس) |
+| `src/chef.js` | شخصیت اسباب‌بازی پای منقل |
 | `src/detail.js` | بافت غذا، زغال و پوست |
 | `supabase/` | دیتابیس رزروها |
 
