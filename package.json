@@ -1,0 +1,10 @@
+{
+  "name": "osmani-grill-wine",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "esbuild src/scene.js --bundle --minify --format=esm --outfile=assets/scene.js",
+    "start": "npx serve ."
+  },
+  "devDependencies": { "esbuild": "^0.25.0", "three": "^0.180.0" }
+}

@@ -1,0 +1,121 @@
+<!doctype html>
+<html lang="no">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Osmani Grill & Wine – persisk og tyrkisk grill i Sandvika</title>
+<meta name="description" content="Persisk og tyrkisk restaurant i Sandvika. Se menyen, bestill mat til henting eller reserver bord.">
+<!-- Fjern neste linje når siden skal vises i Google -->
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#08202d">
+<link rel="icon" href="assets/icon.png">
+<link rel="apple-touch-icon" href="assets/icon.png">
+<link rel="preload" href="assets/reem-kufi-latin-600-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<a class="skip" href="#meny">Hopp til menyen</a>
+<header class="top">
+  <a class="brand" href="#start"><img src="assets/emblem-light.png" alt="" width="45" height="50"><span>Osmani<small>Grill & Wine</small></span></a>
+  <nav aria-label="Hovedmeny">
+    <a href="#meny">Meny</a><a href="#bord">Reserver bord</a><a href="#anmeldelser">Anmeldelser</a><a href="#finn">Finn oss</a>
+  </nav>
+  <a class="btn fire" data-order href="#">Bestill mat</a>
+</header>
+
+<main>
+<section class="story" id="start" aria-label="Fra grillen til bordet">
+  <div class="stage">
+    <canvas id="scene" aria-hidden="true"></canvas>
+    <div class="scrim"></div>
+    <div class="beat on">
+      <h1>Persisk og tyrkisk grill i Sandvika</h1>
+      <p>Spyd over glør, safranris og meze. Spis hos oss eller hent med deg.</p>
+      <div class="acts"><a class="btn fire" data-order href="#">Bestill mat</a><a class="btn line" href="#bord">Reserver bord</a></div>
+      <p class="open" id="open"></p>
+    </div>
+    <div class="beat">
+      <h2>Koobideh</h2>
+      <p>To spyd med lam, løk, salt og pepper. Serveres med safranris, grillet tomat og salat.</p>
+      <p class="price">279 kr</p>
+      <a class="btn line" href="#persisk" data-cat="persisk">Se de persiske rettene</a>
+    </div>
+    <div class="beat">
+      <h2>Döner og shawarma</h2>
+      <p>Lam eller kylling i pita, rull eller på tallerken.</p>
+      <p class="price">fra 139 kr</p>
+      <a class="btn line" href="#kebab" data-cat="kebab">Se kebabmenyen</a>
+    </div>
+  </div>
+</section>
+
+<section class="menu" id="meny">
+  <div class="wrap">
+    <h2>Meny</h2>
+    <div class="tabs" role="tablist" aria-label="Kategorier" id="tabs"></div>
+    <div id="panel" role="tabpanel" tabindex="-1"></div>
+    <p class="fine">Prisene er i kroner og følger nettbestillingen. Bestillingssiden viser hva som er tilgjengelig i dag.</p>
+    <details class="allergens"><summary>Allergener</summary><dl id="allergens"></dl><p>Har du allergi, si fra til oss før du bestiller. Vi kan ikke utelukke spor.</p></details>
+  </div>
+</section>
+
+<section class="book" id="bord">
+  <div class="wrap two">
+    <div class="intro">
+      <h2>Reserver bord</h2>
+      <p id="bookLead"></p>
+      <p>Er dere flere enn tolv, <a data-tel href="#">ring oss</a>, så finner vi en løsning.</p>
+    </div>
+    <form id="form" novalidate>
+      <div class="field"><label for="f-day">Dag</label><input id="f-day" name="day" type="date" required></div>
+      <div class="field"><label for="f-guests">Antall gjester</label>
+        <div class="stepper"><button type="button" data-step="-1" aria-label="Færre gjester">−</button><output id="f-guests" aria-live="polite">2</output><button type="button" data-step="1" aria-label="Flere gjester">+</button></div></div>
+      <fieldset class="field wide"><legend>Tid</legend><div class="slots" id="slots"></div></fieldset>
+      <div class="field"><label for="f-name">Navn</label><input id="f-name" name="name" autocomplete="name" maxlength="80" required></div>
+      <div class="field"><label for="f-phone">Mobilnummer</label><input id="f-phone" name="phone" type="tel" inputmode="tel" autocomplete="tel" maxlength="20" required></div>
+      <div class="field wide"><label for="f-note">Beskjed, hvis du har en</label><input id="f-note" name="note" maxlength="300"></div>
+      <p class="error wide" id="err" role="alert" hidden></p>
+      <button class="btn fire wide" type="submit">Reserver bord</button>
+      <p class="fine wide" id="privacy"></p>
+    </form>
+    <div id="done" class="done" tabindex="-1" hidden></div>
+  </div>
+</section>
+
+<section class="reviews" id="anmeldelser">
+  <div class="wrap">
+    <h2>Anmeldelser</h2>
+    <div id="reviews"></div>
+  </div>
+</section>
+
+<section class="find" id="finn">
+  <div class="wrap two">
+    <div>
+      <h2>Finn oss</h2>
+      <p class="addr" id="addr"></p>
+      <div class="acts"><a class="btn dark" id="maps" target="_blank" rel="noopener" href="#">Få veibeskrivelse</a><a class="btn darkline" data-tel href="#">Ring <span data-phone></span></a></div>
+    </div>
+    <table class="hours"><caption>Åpningstider</caption><tbody id="hours"></tbody></table>
+  </div>
+</section>
+</main>
+
+<footer><div class="wrap">
+  <img src="assets/emblem-light.png" alt="Osmani Grill & Wine" width="72" height="80">
+  <p>Kjøkkenet vårt er inspirert av eieren, som kommer fra Iran og vokste opp i Tyrkia.</p>
+  <p><a href="konsoll.html">For ansatte</a></p>
+</div></footer>
+
+<div class="dock"><a class="btn fire" data-order href="#">Bestill mat</a><a class="btn line" href="#bord">Reserver</a><a class="btn line" data-tel href="#" aria-label="Ring restauranten">Ring</a></div>
+
+<script src="config.js"></script><script src="menu.js"></script><script src="app.js"></script>
+<script type="module">
+  const canvas = document.getElementById('scene'), story = document.querySelector('.story');
+  const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const progress = () => { const r = story.getBoundingClientRect(); return Math.max(0, Math.min(2, (-r.top / (r.height - innerHeight)) * 2)); };
+  try { const { start } = await import('./assets/scene.js'); window.__scene = start(canvas, { getProgress: progress, reduced }); document.body.classList.add('has3d'); }
+  catch (e) { console.warn('3D er ikke tilgjengelig', e); document.body.classList.add('no3d'); }
+</script>
+</body>
+</html>

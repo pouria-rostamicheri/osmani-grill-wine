@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="no">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Reservasjoner – Osmani</title><meta name="robots" content="noindex,nofollow">
+<link rel="icon" href="assets/icon.png"><link rel="stylesheet" href="styles.css"><link rel="stylesheet" href="konsoll.css">
+</head>
+<body class="console">
+<header class="bar"><img src="assets/emblem-light.png" alt="" width="36" height="40"><h1 data-t="title"></h1>
+<button type="button" id="lang" class="plain"></button><button type="button" id="out" class="plain" data-t="out" hidden></button></header>
+<p class="demo" id="demo" data-t="demo" hidden></p>
+<main class="wrap">
+  <form id="login" hidden><h2 data-t="login"></h2>
+    <div class="wide"><label for="mail" data-t="mail"></label><input id="mail" type="email" autocomplete="username" required></div>
+    <div class="wide"><label for="pass" data-t="pass"></label><input id="pass" type="password" autocomplete="current-password" required></div>
+    <p class="error wide" id="lerr" role="alert" hidden></p><button class="btn dark wide" data-t="login"></button></form>
+  <div id="app" hidden>
+    <div class="tools">
+      <div class="seg" role="group"><button type="button" data-view="today"></button><button type="button" data-view="next"></button><button type="button" data-view="people"></button></div>
+      <input id="q" type="search">
+    </div>
+    <p id="sum" aria-live="polite"></p>
+    <div id="list"></div>
+  </div>
+</main>
+<script src="config.js"></script><script src="konsoll.js"></script>
+</body></html>
